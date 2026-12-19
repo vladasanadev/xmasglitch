@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.webp binary
+*.woff2 binary
+*.jpg binary
+dist/game.js -diff
+play/Xmas-Glitch.html -diff

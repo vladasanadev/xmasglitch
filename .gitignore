@@ -1,0 +1,11 @@
+node_modules/
+.DS_Store
+*.log
+test-results/
+.playwright/
+.previous/
+*.incoming
+# Earlier local prototypes and their concept stills
+/overviews/
+/play/Christmas-404.html
+/assets/art/

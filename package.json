@@ -1,0 +1,14 @@
+{
+  "name": "xmasglitch",
+  "version": "4.0.0",
+  "private": true,
+  "description": "A third-person Christmas mystery in a fractured Shenzhen.",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "start": "node tools/serve.mjs",
+    "test": "node tools/test.mjs"
+  },
+  "dependencies": { "three": "0.180.0" },
+  "devDependencies": { "esbuild": "0.25.10", "playwright": "1.66.1" }
+}
