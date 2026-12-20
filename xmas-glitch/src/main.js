@@ -55,14 +55,19 @@ class XmasGlitch{
   this.prev=performance.now()
   requestAnimationFrame(this.tick)
   this.apply()
+  // Title, preview, controls and preferences need no city downloads.
+  // The review harness also exercises automatic cold-start loading.
+  if(!this.pending&&!(import.meta.env.DEV&&location.search.includes('review'))){
+   await new Promise(resolve=>this.startCity=resolve)
+   this.startCity=null
+  }
   await frame()
   const progress=n=>this.ui.loading(.095+n,n<.635?'Preparing Shenzhen':n<.79?'Lighting the square':'Tuning both realities')
   progress(0)
   await this.view.load(progress)
   await frame()
-  // Warm up the first shot only. The cover stays responsive while assets load.
+  await this.view.prime(new Adventure({space:this.g.space}),progress)
   this.view.lastWorld=this.g.world
-  this.view.draw(this.g,.004,true,this.prefs.reduced)
   this.ui.loading(1,'One minute to midnight')
   await frame()
   this.g.events.length=0
@@ -128,7 +133,7 @@ class XmasGlitch{
  }
  reset(save,origin='play'){
   if(!this.ready){
-   this.pending={save,origin};this.show('loading');return
+   this.pending={save,origin};this.show('loading');this.startCity?.();return
   }
   this.audio.dialogue?.stop()
   const {age,stolenTime,world}=this.g

@@ -6,7 +6,7 @@
 
 Shenzhen Bay, Christmas Eve, 23:59. The last train took Mei’s sister Yun out of the city’s memory. When a disconnected phone rings with Yun’s secret knock, Mei has one minute that keeps repeating.
 
-Answer the red phone near the tree. Use the watch to see who is sitting on the empty bench. From there you can visit the clock shop and the post office in either order, cross the rooftops and catch the train. The full story has five chapters, three endings and a playable epilogue. Three folded cranes mark optional letters that can change the ending. Find them before you board the Night Express.
+Follow the small gold glint to the red phone near the tree. The glint points sideways when a destination is out of view. Press Q for detailed guidance. Use the watch to see who is sitting on the empty bench. From there you can visit the clock shop and the post office in either order, cross the rooftops and catch the train. The full story has five chapters, three endings and a playable epilogue. Three folded cranes mark optional letters that can change the ending. Find them before you board the Night Express.
 
 ## Controls
 
@@ -37,7 +37,7 @@ npm run build
 npm run offline
 ```
 
-The source for the current game lives in [xmas-glitch](xmas-glitch/). The production build writes the root HTML and the two Shenzhen files in the dist folder. GitHub Pages serves those files together with the game’s public assets. The offline command also generates a self-contained local file at `play/Xmas-Glitch-3D.html`. It works without a server. The [original four-chapter version](play/Xmas-Glitch.html) remains available separately.
+The source for the current game lives in [xmas-glitch](xmas-glitch/). The production build writes the root HTML and the Shenzhen script and stylesheet, plus four losslessly compressed character packs in the dist folder. GitHub Pages serves those files together with the game’s public assets. Opening the menu loads the poster and interface first. The city starts loading when you begin or resume a story. The offline command also generates a self-contained local file at `play/Xmas-Glitch-3D.html`. It works without a server. The [original four-chapter version](play/Xmas-Glitch.html) remains available separately.
 
 [Asset credits](xmas-glitch/ASSETS.md) · [Original art notes](ART.md)
 

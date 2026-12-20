@@ -1,3 +1,5 @@
+import {breathe} from '../schedule.js'
+import {unpackLight} from './light-codec.js'
 import {media} from '../media.js'
 import * as T from 'three'
 import pages from '../world/packing.json' with {type:'json'}
@@ -7,65 +9,71 @@ import {reflectionUniforms,specularGLSL} from './reflections.js'
 import {clamp} from '../adventure/math.js'
 
 // Each texture layer has its own mip chain. There is no atlas edge to sample at grazing angles.
-async function layers(name,srgb,full,uv=false){
+async function layers(name,srgb,full,uv,prepare){
  const urls=uv?pages.map((_,i)=>'objects/'+name+(i?'-'+(i+1):'')+'.webp'):['','-patina'].map(s=>'surfaces/'+name+s+(full?'-1k':'')+'.webp')
  const profile=name==='normal'&&!uv?fetch(media('surfaces/road-'+(full?1024:512)+'.vol')).then(async file=>{
   if(!file.ok)throw Error('Unable to read the street relief')
   return new Uint8Array(await new Response(file.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())
  }).catch(()=>null):null
- const sheets=await Promise.all(urls.map(async url=>{
+ const files=await Promise.all(urls.map(async url=>{
   const res=await fetch(media(url))
   if(!res.ok)throw new Error('Unable to load '+name+' surface data')
-  return createImageBitmap(await res.blob(),{colorSpaceConversion:'none',premultiplyAlpha:'none'})
+  return res.blob()
  }))
- const count=sheets.reduce((a,s)=>a+s.height/s.width,0)
- const d=sheets[0].width*(uv&&!full?.5:1)
- const canvas=document.createElement('canvas')
- canvas.width=d;canvas.height=d
- const ctx=canvas.getContext('2d',{willReadFrequently:true})
- ctx.globalCompositeOperation='copy'
- const data=new Uint8Array(d*d*4*count)
- if(!uv){ctx.translate(0,d);ctx.scale(1,-1)}
- let layer=0
- for(const src of sheets){
-  const width=src.width
-  for(let j=0;j<src.height/width;j++){
-   ctx.drawImage(src,0,j*width,width,width,0,0,d,d)
-   data.set(ctx.getImageData(0,0,d,d).data,layer++*d*d*4)
-  }
-  src.close()
- }
- canvas.width=canvas.height=1
- // Keep the original sampler count. The fourth channel of the
- // tangent-space array was unused. No rescaling after the mip chain.
- const height=await profile
- if(profile){
-  if(height?.length===3*d*d){
-   let k=0
-   for(const layer of [0,1,7]){
-    let last=0
-    for(let i=0,o=layer*d*d*4+3;i<d*d;i++,o+=4)data[o]=last=(last+height[k++])&255
+ // Download concurrently but never hold four expanded atlases, four RGBA
+ // arrays and their GPU copies at once. The original pixels and mipmaps stay intact.
+ return prepare(async()=>{
+  const sheets=await Promise.all(files.map(blob=>createImageBitmap(blob,{colorSpaceConversion:'none',premultiplyAlpha:'none'})))
+  const count=sheets.reduce((a,s)=>a+s.height/s.width,0)
+  const d=sheets[0].width*(uv&&!full?.5:1)
+  const canvas=document.createElement('canvas')
+  canvas.width=d;canvas.height=d
+  const ctx=canvas.getContext('2d',{willReadFrequently:true})
+  ctx.globalCompositeOperation='copy'
+  const data=new Uint8Array(d*d*4*count)
+  if(!uv){ctx.translate(0,d);ctx.scale(1,-1)}
+  let layer=0,at=performance.now()
+  for(const src of sheets){
+   const width=src.width
+   for(let j=0;j<src.height/width;j++){
+    ctx.drawImage(src,0,j*width,width,width,0,0,d,d)
+    data.set(ctx.getImageData(0,0,d,d).data,layer++*d*d*4)
+    if(performance.now()-at>6){await breathe();at=performance.now()}
    }
-  }else{
-   for(const layer of [0,1,7])for(let i=0,o=layer*d*d*4+3;i<d*d;i++,o+=4)data[o]=142
+   src.close()
   }
- }
- const t=new T.DataArrayTexture(data,d,d,count)
- t.name='Surface array / '+name
- t.wrapS=t.wrapT=T.RepeatWrapping
- if(srgb)t.colorSpace=T.SRGBColorSpace
- t.generateMipmaps=true;t.anisotropy=full?8:4
- t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter
- t.needsUpdate=true
- return t
+  canvas.width=canvas.height=1
+  // Keep the original sampler count. The fourth channel of the
+  // tangent-space array was unused. No rescaling after the mip chain.
+  const height=await profile
+  if(profile){
+   if(height?.length===3*d*d){
+    let k=0
+    for(const layer of [0,1,7]){
+     let last=0
+     for(let i=0,o=layer*d*d*4+3;i<d*d;i++,o+=4)data[o]=last=(last+height[k++])&255
+    }
+   }else{
+    for(const layer of [0,1,7])for(let i=0,o=layer*d*d*4+3;i<d*d;i++,o+=4)data[o]=142
+   }
+  }
+  const t=new T.DataArrayTexture(data,d,d,count)
+  t.name='Surface array / '+name
+  t.wrapS=t.wrapT=T.RepeatWrapping
+  if(srgb)t.colorSpace=T.SRGBColorSpace
+  t.generateMipmaps=true;t.anisotropy=full?8:4
+  t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter
+  t.needsUpdate=true
+  return t
+ })
 }
 export async function radiance(name){
  let data
  try{
   const response=await fetch(media('light/'+name+'.vol'))
   if(!response.ok)throw Error('Field unavailable')
-  const bytes=new Uint8Array(await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())
-  if(bytes.length!==atlasSize.reduce((v,n)=>v*n,4))throw Error('Light stage size')
+  const stream=response.body.pipeThrough(new DecompressionStream('gzip'))
+  const bytes=await unpackLight(new Uint8Array(await new Response(stream).arrayBuffer()),atlasSize,breathe)
   data=new T.Data3DTexture(bytes,...atlasSize)
  }catch{
   data=new T.Data3DTexture(new Uint8Array([0,0,0,208]),1,1,1)
@@ -75,11 +83,27 @@ export async function radiance(name){
  data.unpackAlignment=1;data.needsUpdate=true
  return data
 }
-export async function loadSurfaces(compact){
+export async function loadSurfaces(compact,upload){
+ let tail=Promise.resolve()
+ function prepare(make){
+  const next=tail.then(async()=>{
+   const texture=await make()
+   upload(texture)
+   await breathe()
+   return texture
+  })
+  tail=next.then(()=>{},()=>{})
+  return next
+ }
+ const field=async name=>{
+  const texture=await radiance(name)
+  upload(texture)
+  return texture
+ }
  const full=!compact&&(!navigator.deviceMemory||navigator.deviceMemory>=4)
  const [albedo,normal,winter,fault,props,finish]=await Promise.all([
-  layers('color',true,full),layers('normal',false,full),radiance('winter'),radiance('fault'),
-  layers('lacquer',true,full,true),layers('finish',false,full,true)
+  layers('color',true,full,false,prepare),layers('normal',false,full,false,prepare),field('winter'),field('fault'),
+  layers('lacquer',true,full,true,prepare),layers('finish',false,full,true,prepare)
  ])
  return {albedo,normal,props,finish,fields:[winter,fault]}
 }
@@ -159,7 +183,7 @@ export const baseFragment=volumeGLSL+specularGLSL+rotorMask+`
   vec3 refl=reflect(-E,N);
   vec3 reflection=mix(uBounce,uAmbient,smoothstep(-.6,.32,refl.y))*(.13+.71*open);
   reflection+=irradiance*(.07+.16*gloss);
-  if(gloss>.268&&uProbeWeight>.001&&d<24.){
+  if(gloss>.301&&uProbeWeight>.001&&d<24.){
    vec3 local=min(localSpecular(P,refl,rough),vec3(5.67));
    float weight=uProbeWeight*smoothstep(.301,.67,gloss)*(1.-smoothstep(14.,24.,d));
    reflection=mix(reflection,local*(.66+.389*gloss),weight);
@@ -173,6 +197,7 @@ export const baseFragment=volumeGLSL+specularGLSL+rotorMask+`
     float inv=inversesqrt(max(.0001,len2));
     L*=inv;
     float nl=max(dot(L,N),0.);
+    if(nl==0.)continue; // Both the diffuse and microfacet terms contain nl.
     vec3 power=uFlux[j]*(fall*fall/(.55+len2));
     if(uAim[j].w>.0){
      float spot=dot(-L,uAim[j].xyz);

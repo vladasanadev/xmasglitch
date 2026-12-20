@@ -14,14 +14,13 @@
 <body data-screen="loading" data-world="0">
 <canvas id="game" aria-label="XMAS GLITCH. A 3D mystery in two realities."></canvas>
 <div id="cover" aria-hidden="true">
-  <div class="poster"></div><div class="poster after"></div><div class="veil"></div>
+  <div class="poster"><div class="omen"></div></div><div class="after"></div><div class="veil"></div>
   <canvas id="flurry"></canvas>
 </div>
 <main id="screen">
   <section id="loading" class="layer" hidden>
     <div id="loadContent">
       <span class="eyebrow">Shenzhen Bay &nbsp; / &nbsp; 23:59</span>
-      <h1>XMAS <b>GLITCH</b></h1>
       <div class="track"><i id="loaded"></i></div>
       <p id="status" role="status">Opening the city</p>
       <button id="retry" hidden>Try again</button>
@@ -29,57 +28,7 @@
   </section>
   <section id="title" class="layer">
     <div id="mast">
-      <div class="place"><svg viewBox="0 0 48 32" aria-hidden="true"><path fill="#ff5739" d="M0 9l21 7 12-15-3 15 15-6 3 3-5-.4-12 11-11 3-5 5 2-9z"/><path fill="#8a271e" d="M6 13l15 6-4 3zm15 13 8-10 2 7z"/><path fill="#ffb393" d="M21 16L33 1l-10 18 6-3-9 10z"/></svg><span lang="zh-Hans">深圳湾</span><i></i>Shenzhen Bay</div>
-      <h1 aria-label="XMAS GLITCH">
-        <svg id="wordmark" viewBox="0 0 554 307" role="img" aria-hidden="true" preserveAspectRatio="xMinYMid meet">
-          <defs>
-            <linearGradient id="bone" x1="0" y1="0" x2=".2" y2="1">
-              <stop stop-color="#fff9e9"/><stop offset=".56" stop-color="#ffefcb"/><stop offset="1" stop-color="#efcf9e"/>
-            </linearGradient>
-            <linearGradient id="cinnabar" x1="0" y1="0" x2=".13" y2="1">
-              <stop stop-color="#ff9470"/><stop offset=".11" stop-color="#ff6940"/><stop offset=".62" stop-color="#fa4126"/><stop offset="1" stop-color="#c42e1e"/>
-            </linearGradient>
-            <filter id="inkWear" x="-3%" y="-5%" width="106%" height="110%" color-interpolation-filters="sRGB">
-              <feTurbulence type="fractalNoise" baseFrequency=".59 .43" numOctaves="3" seed="33" result="paper"/>
-              <feColorMatrix in="paper" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  2.53 0 0 0 .11" result="worn"/>
-              <feComposite in="SourceGraphic" in2="worn" operator="in"/>
-            </filter>
-            <g id="letters" transform="translate(30 6) skewX(-4.5)" fill-rule="evenodd">
-              <g fill="url(#bone)">
-                <path d="M0 0H44L59 48 78 0H112L80 74 112 154H71L54 104 35 154H-6L33 75Z"/>
-                <path d="M118 154V0H164L185 70 205 0H249V154H213V62L190 140H176L154 62V154Z"/>
-                <path d="M255 154 287 0H350L367 154H329L328 127H299L293 154ZM301 97H326L316 32Z"/>
-                <path d="M383 0H478V40H439V30H411V55L478 81V136L461 154H373V113H413V123H439V102L373 76V12Z"/>
-              </g>
-              <g transform="translate(-6 164)" fill="url(#cinnabar)">
-                <path d="M0 19 17 0H93V39H58V29H36V105H59V82H48V58H93V134H16L0 118Z"/>
-                <path d="M102 0H138V104H184V134H102Z"/>
-                <path d="M191 0H227V134H191Z"/>
-                <path d="M234 0H324V31H297V134H261V31H234Z"/>
-                <path d="M331 17 347 0H419V47H383V30H367V105H383V88H419V117L402 134H331Z"/>
-                <path d="M427 0H463V49H484V0H520V134H484V80H463V134H427Z"/>
-              </g>
-              <g class="seal" transform="translate(487 5)">
-                <rect width="33" height="144" rx="3" fill="#d93922"/>
-                <rect x="2.7" y="3" width="27.6" height="138" rx="2" stroke="#ffbc80" stroke-width=".9" fill="none"/>
-                <g fill="#ffdfaa" font-family="Songti SC,STSong,serif" text-anchor="middle" font-size="26" font-weight="800" lang="zh-Hans">
-                  <text x="16.5" y="39">平</text><text x="16.5" y="80">安</text><text x="16.5" y="121">夜</text>
-                </g>
-              </g>
-            </g>
-            <clipPath id="plate"><path d="M-12 0H556V93H-12ZM-12 97H556V201H-12ZM-12 203H556V241H-12ZM-12 249H556V266H-12ZM-12 268H556V312H-12Z"/></clipPath>
-            <clipPath id="cut"><path d="M-12 93H556V97H-12ZM-12 201H556V203H-12ZM-12 266H556V268H-12Z"/></clipPath>
-            <clipPath id="scan"><path d="M-12 241H556V249H-12Z"/></clipPath>
-          </defs>
-          <g filter="url(#inkWear)">
-            <g clip-path="url(#plate)"><use href="#letters"/></g>
-            <g clip-path="url(#cut)"><use href="#letters" x="7"/></g>
-            <g clip-path="url(#scan)"><use class="tear" href="#letters" x="-9"/></g>
-          </g>
-          <path fill="#ffe1af" d="M4 93H89V94H4ZM423 97H500V98H423ZM478 37H499V38H478Z"/>
-          <path fill="#ff6543" d="M477 201H557V203H477ZM-13 246H63V248H-13ZM367 268H518V269H367Z"/>
-        </svg>
-      </h1>
+      <h1 id="wordmark">XMAS<br>GLITCH</h1>
       <nav id="mainChoices" aria-label="Main menu">
         <button id="start" class="primary" data-command="play">Begin story</button>
         <button id="restart" data-command="restart" hidden>New story</button>
@@ -107,6 +56,7 @@
       <div id="health"></div>
       <div id="echoTime" hidden><i></i></div>
     </div>
+    <div id="beacon" aria-hidden="true" hidden><i></i></div>
     <div id="guide" hidden></div>
     <div id="other" hidden></div>
     <div id="danger" hidden></div>

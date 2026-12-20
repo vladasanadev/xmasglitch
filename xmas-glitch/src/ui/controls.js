@@ -5,6 +5,8 @@ const blocked=new Set(['Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','A
 const axis=v=>Math.abs(v)<=.145?0:Math.sign(v)*(Math.abs(v)-.145)/.855
 export class Controls{
  constructor(app){
+  this.padPresent=true;this.checkPad=0
+  addEventListener('gamepadconnected',()=>{this.padPresent=true})
   this.a=app;this.keys=new Set();this.pressed={};this.lastButtons=[]
   this.touch=matchMedia('(pointer: coarse)').matches
   this.use(this.touch?'touch':'keyboard')
@@ -178,9 +180,15 @@ export class Controls{
   if(cmd==='slide'||cmd==='back'||cmd===a.screen)a.command('back')
  }
  poll(dt){
-  const pad=navigator.getGamepads?.()?.find(g=>g?.connected&&g.mapping==='standard')
   this.gx=this.gy=0;this.padRun=false
-  if(!pad){this.lastButtons=[];if(this.device==='pad')this.use('keyboard');return}
+  if(!this.padPresent&&(this.checkPad-=dt)>0)return
+  const pad=navigator.getGamepads?.()?.find(g=>g?.connected&&g.mapping==='standard')
+  this.padPresent=!!pad
+  if(!pad){
+   this.checkPad=1;this.lastButtons.length=0
+   if(this.device==='pad')this.use('keyboard')
+   return
+  }
   const buttons=pad.buttons.map(el=>el.pressed)
   buttons.forEach((b,i)=>{
    if(!b||this.lastButtons[i]||!padMap[i])return

@@ -27,7 +27,8 @@ export const openingLights=[
 ]
 
 export class Portrait{
- constructor(scene,small){
+ constructor(scene,small,crowd={actors:[]}){
+  this.crowd=crowd;this.outside=[]
   const size=small?512:1024
   const target=this.target=new T.WebGLRenderTarget(size,size)
   const map=target.depthTexture=new T.DepthTexture(size,size,T.UnsignedIntType)
@@ -128,23 +129,35 @@ export class Portrait{
   cam.left=-span;cam.right=span;cam.top=span;cam.bottom=-span
   cam.updateProjectionMatrix();cam.updateMatrixWorld()
   u.uPortraitP.value.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse)
-  const saved=r.getRenderTarget(),prior=scene.overrideMaterial,shadow=r.shadowMap.needsUpdate
-  scene.overrideMaterial=this.material
-  r.shadowMap.needsUpdate=false
-  r.setRenderTarget(this.target)
-  r.render(scene,cam)
-  if(stage>0||featured){
-   // The bun shades the crown, the collar the jaw. Use an independent
-   // projection so the second source stops at the first visible layer.
-   cam.position.copy(u.uHairBack.value).normalize().multiplyScalar(2.5).add(face)
-   cam.lookAt(face);cam.updateMatrixWorld()
-   u.uRearP.value.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse)
-   r.setRenderTarget(this.strip)
-   r.render(scene,cam)
+  // Both studio frusta fit inside a 3.3 m sphere around the subject.
+  // Even a fully posed commuter with luggage fits inside the 5.7 m margin.
+  // Exclude the whole skeleton only for these two local depth passes.
+  const outside=this.outside
+  for(const {root} of this.crowd.actors)if(root.visible&&root.position.distanceToSquared(face)>81){
+   outside.push(root);root.visible=false
   }
-  scene.overrideMaterial=prior
-  r.shadowMap.needsUpdate=shadow
-  r.setRenderTarget(saved)
+  const saved=r.getRenderTarget(),prior=scene.overrideMaterial,shadow=r.shadowMap.needsUpdate
+  try{
+   scene.overrideMaterial=this.material
+   r.shadowMap.needsUpdate=false
+   r.setRenderTarget(this.target)
+   r.render(scene,cam)
+   if(stage>0||featured){
+    // The bun shades the crown, the collar the jaw. Use an independent
+    // projection so the second source stops at the first visible layer.
+    cam.position.copy(u.uHairBack.value).normalize().multiplyScalar(2.5).add(face)
+    cam.lookAt(face);cam.updateMatrixWorld()
+    u.uRearP.value.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse)
+    r.setRenderTarget(this.strip)
+    r.render(scene,cam)
+   }
+  }finally{
+   for(const root of outside)root.visible=true
+   outside.length=0
+   scene.overrideMaterial=prior
+   r.shadowMap.needsUpdate=shadow
+   r.setRenderTarget(saved)
+  }
  }
 }
 export const portraitGLSL=`

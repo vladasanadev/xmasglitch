@@ -1,3 +1,4 @@
+import {assemble,breathe} from './schedule.js'
 import {media} from './media.js'
 import * as T from 'three'
 import {GLASS} from './adventure/globe.js'
@@ -71,6 +72,7 @@ export class View {
   const w=Math.max(1,innerWidth),h=Math.max(1,innerHeight)
   const d=Math.min(devicePixelRatio||1,1.75,Math.sqrt((this.compact?1220000:2240000)/(w*h)))*this.pixelScale
   const W=Math.round(w*d),H=Math.round(h*d)
+  if(this.resolution===H&&this.renderer.domElement.width===W&&this.camera.aspect===w/h)return
   this.renderer.setSize(W,H,false)
   this.camera.aspect=w/h;this.camera.updateProjectionMatrix()
   this.lens.resize(W,H);this.mirrors.forEach(m=>m.resize(W,H))
@@ -86,23 +88,37 @@ export class View {
    map.anisotropy=4
    assets.city[name]=map
   }))
+  // Texture staging bytes are no longer needed after the upload.
+  // Context loss is handled by reloading from the current checkpoint.
+  const upload=map=>{
+   this.renderer.initTexture(map)
+   map.image.data=null
+  }
   let done=0
   await Promise.all(['vesper','hunter','echo','resident','visage','faces','surfaces'].map(async id=>{
-   if(id==='surfaces')[assets.surfaces]=await Promise.all([loadSurfaces(this.compact),skyline,loadForms()])
+   if(id==='surfaces')[assets.surfaces]=await Promise.all([loadSurfaces(this.compact,upload),skyline,loadForms()])
    else if(id==='faces')[assets.faces,assets.fingers]=await Promise.all([loadHeads(),loadGloves()])
    else if(id==='visage'){
-    const [visage,fit]=await Promise.all([texture.loadAsync(media('art/visage.webp')),fetch(media('cast/fit.bin')).then(r=>r.arrayBuffer())])
-    visage.colorSpace=T.SRGBColorSpace
-    assets.visage=visage;assets.fit=new Uint8Array(fit)
-   }else assets[id]=await loader.loadAsync(media('art/'+id+'.glb'))
+    assets.fit=new Uint8Array(await fetch(media('cast/fit.bin')).then(r=>r.arrayBuffer()))
+   }else if(import.meta.env.DEV)assets[id]=await loader.loadAsync(media('art/'+id+'.glb'))
+   else{
+    const url=globalThis.xmasArchive?media('art/'+id+'.vol'):'./dist/'+id+'.vol'
+    const response=await fetch(url)
+    if(!response.ok)throw Error('Missing actor '+id)
+    const stream=response.body.pipeThrough(new DecompressionStream('gzip'))
+    assets[id]=await loader.parseAsync(await new Response(stream).arrayBuffer(),'')
+   }
    report(++done*.093)
   }))
   const s=this.scene
   hollowHood(assets.echo);hollowHood(assets.resident)
-  this.cast=new Cast(s,assets)
-  this.crowd=new Crowd(s,assets)
+  this.cast=new Cast()
+  await assemble(this.cast.build(s,assets))
+  report(.663)
+  this.crowd=new Crowd()
+  await assemble(this.crowd.build(s,assets))
   this.wren=new Wren(s)
-  this.portrait=new Portrait(s,this.compact)
+  this.portrait=new Portrait(s,this.compact,this.crowd)
   this.linkCharacters=linkCharacters(s,this.portrait)
   this.hemi=add(s,new T.HemisphereLight(0xfff4ef,0x878599,1.14))
   this.key=add(s,new T.DirectionalLight(0xffd4af,1.132));this.key.position.set(2,5.5,5.5)
@@ -123,7 +139,7 @@ export class View {
   this.cities=[]
   for(let w of [0,1]){
    const c=new City(s,w,assets,this.space,this.mirrors[w])
-   c.assemble()
+   await assemble(c.build())
    c.river=new River(c,this.lens.hdr)
    c.river.mirror.resize(this.renderer.domElement.width,this.resolution)
    c.reflections=new Reflections(this.lens.hdr,this.compact)
@@ -133,6 +149,51 @@ export class View {
   this.lens.fringe.attach(s)
   this.loft=new Loft(this.cities)
   this.sightline=new Sightline(this)
+ }
+ async prime(g,report){
+  const {rig}=this
+  // Material compilation alone misses the mirror, fog, depth/velocity
+  // targets, wet footprints and the first two-world composite. Exercise
+  // them on a disposable state before relinquishing the loading screen.
+  const step=async(progress,menu=false)=>{
+   report(progress)
+   await breathe()
+   this.draw(g,.016,menu,false)
+   await new Promise(requestAnimationFrame)
+  }
+  this.lastWorld=0;this.phase=1
+  await step(.813,true)
+  g.advance(1/60,{})
+  this.cue('land',g)
+  g.age+=.06
+  await step(.834)
+  // Exercise the two cuts of the first phone conversation. Do not
+  // complete it, persist a flag, start audio or move the live player.
+  const x=g.x,z=g.z,phone=g.objective.site
+  if(phone?.id==='phone'){
+   g.x=phone.x;g.z=phone.z+1.84
+   g.act()
+   if(g.dialogue?.anchor.id==='phone'){
+    await step(.84)
+    g.next()
+    await step(.848)
+   }
+   g.x=x;g.z=z;g.dialogue=null;g.dialStarted=null
+   rig.reset()
+  }
+  g.world=1
+  await step(.856)
+  this.phase=1
+  await step(.872)
+  g.world=0;this.lastWorld=0;this.phase=1
+  rig.reset()
+  await step(.89)
+  this.lens.shutter.previous=-1
+  for(const mirror of this.mirrors)mirror.ready=false
+  this.lightFrame=0;this.fromSeat=false
+  this.spray.reset()
+  for(const city of this.cities)city.floor.reset()
+  rig.reset()
  }
  cue(name,g,value){
   if(name==='stepOff'){this.rig.reset();this.rig.yaw=-value*1.528;this.rig.pitch=.071;this.phase=1;this.lastWorld=g.world}

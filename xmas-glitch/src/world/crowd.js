@@ -135,7 +135,7 @@ function inFrame(a,g,cam,focus,cinema,photo){
 }
 
 export class Crowd{
- constructor(scene,a){
+ *build(scene,a){
   const r=random(4814)
   const {idle,walk}=locomotion(a.resident.scene),staff=locomotion(a.echo.scene).idle
   function act(o,clip){
@@ -143,10 +143,11 @@ export class Crowd{
    o.mixer.clipAction(clip).play()
    scene.add(o.root);return o
   }
-  this.actors=visitors.map((spot,i)=>{
-   const o=resident(a.resident,a,i,spot,r)
-   return act(o,idle)
-  })
+  this.actors=[]
+  for(const [i,spot]of visitors.entries()){
+   this.actors.push(act(resident(a.resident,a,i,spot,r),idle))
+   yield
+  }
   this.speakers={}
   for(const [speaker,x,y,z,angle,id,color]of [
    ['rook',17.63,.089,-7.02,-.455,0,0x275848],
@@ -157,6 +158,7 @@ export class Crowd{
    o.root.name=speaker;o.root.scale.setScalar(speaker==='rook'?1.02:.985)
    if(speaker==='porter')o.root.scale.x=1.171
    act(o,staff);this.speakers[speaker]=o;this.actors.push(o)
+   yield
   }
   for(const [n,[j,offset,speed,id,style,height]] of procession.entries()){
    const loop=paths[j],p=loop.curve.getPointAt((offset%loop.distance)/loop.distance)
@@ -167,6 +169,7 @@ export class Crowd{
    o.root.scale.set(height*(.897+r()*.235),height,height)
    o.root.name='Commuter '+(n+1)
    this.actors.push(o)
+   yield
   }
  }
  update(g,w,cam,lens,menu,photo){

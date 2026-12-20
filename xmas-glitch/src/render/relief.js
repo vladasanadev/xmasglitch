@@ -43,7 +43,7 @@ export const cobbleGLSL=`
 export const elevationGLSL=`
  precision highp sampler2DArray;
  uniform sampler2DArray uNormal;
- uniform vec4 uPlayer,prints[14];
+ uniform vec4 uPlayer,prints[14],uPrintBounds;
  uniform vec3 uEye;
  uniform float uRealm,uRelief;
  #ifdef ROAD_LAYER
@@ -93,7 +93,7 @@ export const elevationGLSL=`
    float rime=(1.-smoothstep(.0,1.681,abs(abs(p.x)-6.18)))*step(40.,size.x);
    float snow=coverAt(p,cloud,wind,rime,edge)*(1.-brushed(p,cloud));
    float press=0.;
-   for(int i=0;i<14;i++){
+   if(all(greaterThanEqual(p,uPrintBounds.xy))&&all(lessThanEqual(p,uPrintBounds.zw)))for(int i=0;i<14;i++){
     vec4 shoe=prints[i];
     vec2 v=p-shoe.xy;
     if(dot(v,v)<.044){

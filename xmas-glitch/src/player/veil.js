@@ -130,7 +130,12 @@ function visor(textures){
   vertexShader:`varying vec3 N,P;
    void main(){
     vec4 wp=modelMatrix*vec4(position,1.);
-    N=normalize(mat3(modelMatrix)*normal);P=wp.xyz;
+    // Analytic normals keep the highlight continuous across the pole.
+    vec3 q=position-vec3(0.,1624.,36.);
+    q.z-=q.y*.044;
+    vec3 nn=q/vec3(12544.,16384.,15376.);
+    nn.y-=.044*nn.z;
+    N=normalize(mat3(modelMatrix)*nn);P=wp.xyz;
     gl_Position=projectionMatrix*viewMatrix*wp;
    }`,
   fragmentShader:`varying vec3 N,P;
@@ -142,10 +147,16 @@ function visor(textures){
     float f=1.-abs(dot(E,n));
     vec2 uv=vec2(fract(.54+atan(R.x,R.z)*.205),clamp(.56+R.y*.53,.01,.988));
     vec3 env=mix(texture2D(sky,uv).rgb,texture2D(other,uv).rgb,night);
-    float horizon=exp(-14.*abs(R.y+.09));
-    float edge=f*f;
-    vec3 lacquer=vec3(.0012,.0023,.0037)+env*(.029+.133*horizon+.062*edge);
-    lacquer+=mix(vec3(.009,.023,.037),vec3(.063,.027,.014),night)*edge;
+    float horizon=exp(-11.*abs(R.y+.09));
+    float edge=f*f*(.52+.48*f);
+    vec3 tint=mix(vec3(.32,.59,.83),vec3(1.,.46,.16),night);
+    vec3 lacquer=vec3(.0019,.0031,.0045)+env*(.061+.36*horizon+.152*edge);
+    lacquer+=tint*(.055*edge+.011*smoothstep(.05,.91,R.y));
+    // A broad sky reflection and a warm sliver of the quay across curved glass.
+    float skyLight=max(dot(R,normalize(vec3(-.54,.83,.13))),0.);
+    float quay=max(dot(R,normalize(vec3(.93,.17,-.27))),0.);
+    lacquer+=tint*(.069*pow(skyLight,11.)+.073*pow(skyLight,72.));
+    lacquer+=vec3(1.,.49,.16)*(.093*pow(quay,24.)+.91*pow(quay,502.));
     gl_FragColor=vec4(lacquer,1.);
    }`
  })
@@ -156,7 +167,7 @@ function hood(root,textures,hide,weather){
  // The shell returns inside the fleece. Nothing is drawn on the glass.
  function shield(a,u){
   const s=Math.sin(a),c=Math.cos(a),r=Math.sin(u*1.51)
-  return vec(108*c*r*(1+.14*s*r),1621+130*s*r,32+108*Math.cos(u*1.51)+9*s*r)
+  return vec(112*c*r,1624+128*s*r,36+124*Math.cos(u*1.51)+5.632*s*r)
  }
  part(group,'Obsidian · plain black faceplate',surface(96,45,shield),mask)
  const seal=new T.MeshStandardMaterial({color:0x100d10,roughness:.72,side:T.DoubleSide})
@@ -267,7 +278,8 @@ function sleeves(body,hide,weather){
    ids.push(shoulder,up,fore,0);weights.push(cap,1-cap-elbow,elbow,0)
    const stripe=Math.abs(Math.sin(a))
    const seam=Math.abs(t-.326)<.009||Math.abs(t-.89)<.009
-   const hue=t>.923||seam?0x130f0e:stripe<.098&&sign*rel.x>0?0xb59268:0x701518
+   const braid=sign*rel.x>0&&stripe<.22
+   const hue=t>.923||seam?0x130f0e:braid?(stripe<.09?0xddc5a2:0x9e673c):0x701518
    const dye=new T.Color(hue).multiplyScalar(.94+.08*Math.sin(t*113+2*a))
    rgb.push(...dye.toArray())
    return q
@@ -289,12 +301,16 @@ function harness(group){
  const leather=new T.MeshStandardMaterial({color:0x171010,roughness:.48})
  const brass=new T.MeshStandardMaterial({color:0xc49353,metalness:.56,roughness:.36})
  const chest=new T.Group();chest.scale.setScalar(.001);group.add(chest)
- const shapes=[],clasps=[]
+ const shapes=[],clasps=[],thread=[]
  for(const s of [-1,1]){
   const path=[[s*118,1453,-32],[s*125,1418,-107],[s*104,1336,-153],[s*84,1192,-131],[s*77,1095,-118]].map(p=>vec(...p))
   for(let j=0;j<=10;j++){
    const u=j*2.8-14
    shapes.push(new T.TubeGeometry(new T.CatmullRomCurve3(path.map(p=>p.clone().add(vec(u,0,0)))),18,3.4,4))
+  }
+  for(const edge of [-1,1]){
+   const seam=new T.CatmullRomCurve3(path.map(p=>p.clone().add(vec(11*edge,0,-3.5))))
+   for(let i=0;i<37;i++)thread.push(new T.TubeGeometry(new T.LineCurve3(seam.getPointAt(i/37),seam.getPointAt((i+.58)/37)),1,.58,4))
   }
   for(const y of [1281,1141])for(const a of [-1,1]){
    const x=s*(y===1281?96:79)
@@ -303,31 +319,30 @@ function harness(group){
   }
  }
  part(chest,'Cross-back webbing',mergeGeometries(shapes),leather)
- part(chest,'Double brass slides',mergeGeometries(clasps),brass)
+ part(chest,'Double brass slides',mergeGeometries([...clasps,...thread]),brass)
 }
 
-function craneBadge(hero){
- const mat=new T.MeshStandardMaterial({color:0xfbca72,roughness:.46,metalness:.28,side:T.DoubleSide})
- const outline=[[-51,3],[-38,10],[-21,6],[-10,8],[-27,37],[-4,29],[22,12],[18,4],[49,-8],[15,-6],[36,-18],[1,-11],[-20,1],[-35,6]]
- const points=[]
- for(const [i,p] of outline.entries()){
-  const q=outline[(i+1)%outline.length]
-  points.push(.008,0,0,0,p[1]*.001,p[0]*.001,0,q[1]*.001,q[0]*.001)
+// Folded five-point brass patch from the jacket on the cover.
+function northStar(hero){
+ const mat=new T.MeshStandardMaterial({color:0xe3a759,roughness:.38,metalness:.39,side:T.DoubleSide})
+ const points=[],outline=[]
+ for(let i=0;i<10;i++){
+  const a=i*TAU/10,r=i%2?.018:.038
+  outline.push([i%2?.002:0,r*Math.cos(a),r*Math.sin(a)])
  }
+ for(let i=0;i<10;i++)points.push(.012,0,0,...outline[i],...outline[(i+1)%10])
  const geo=new T.BufferGeometry()
  geo.setAttribute('position',new T.Float32BufferAttribute(points,3));geo.computeVertexNormals()
  for(const s of [-1,1]){
   const shoulder=atBone(hero,s>0?'LeftArm':'RightArm')
-  const badge=part(shoulder,'Embroidered sleeve crane',geo,mat,false)
-  badge.position.set(s*.313,1.255,-.047);badge.rotation.set(0,s===1?0:Math.PI,.32)
+  const badge=part(shoulder,'North Star · brass sleeve patch',geo,mat,false)
+  badge.position.set(s*.314,1.257,-.047);badge.rotation.set(0,s===1?0:Math.PI,.36)
  }
 }
 export function outfit(hero,body,textures,hide,weather){
  const skull=hero.mouth.node
- for(const mesh of skull.children)mesh.visible=false
- hero.turn.visible=false
  const fit=hood(skull,textures,hide,weather)
  const spine=atBone(hero,'Spine'),hair=braid(spine)
- sleeves(body,hide,weather);cape(spine,hide,weather);harness(spine);craneBadge(hero)
+ sleeves(body,hide,weather);cape(spine,hide,weather);harness(spine);northStar(hero)
  return (g,dt,quiet,range)=>{fit(g.world,range<6.8);hair(g,dt,quiet)}
 }

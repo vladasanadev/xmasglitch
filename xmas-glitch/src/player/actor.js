@@ -2,7 +2,8 @@ import * as T from 'three'
 import {clone} from 'three/addons/utils/SkeletonUtils.js'
 import {benchMark} from './bench.js'
 import {outfit} from './veil.js'
-import {fitFace} from './faces.js'
+import {register,groom} from './visage.js'
+import {fitFace,atBone} from './faces.js'
 import {hardware} from './hardware.js'
 import {keepsake} from './keepsake.js'
 import {timepiece} from './timepiece.js'
@@ -107,17 +108,30 @@ export function model(source,ghost=false){
 }
 
 export class Cast{
- constructor(scene,a){
+ *build(scene,a){
   this.hero=model(a.vesper)
   this.rime=new Rime()
-  this.hero.face=fitFace(this.hero.body,a.faces,0,301,true,{...a,rime:this.rime.binding})
+  // The opaque helmet never opens. Preserve the exact animated focus,
+  // dialogue and gaze anchors without constructing an invisible portrait.
+  const rig=this.hero.body
+  groom(rig,a.fit)
+  const skull=atBone(rig,'Head')
+  const [left,right,point]=a.faces[0].mark.map(p=>register(p.clone()))
+  const eyes=[left,right].map(position=>{
+   const anchor=new T.Object3D()
+   anchor.position.copy(position);skull.add(anchor)
+   return anchor
+  })
+  rig.mouth={node:skull,eyes,point}
   detailedSkin(this.hero.body,a.surfaces,this.rime.binding)
+  yield
   this.hero.hands=fitHands(this.hero.body,a,true)
   const body=this.hero.body.getObjectByProperty('isSkinnedMesh',true)
   this.bootMesh=body
   shoulders(body)
-  neckline(body,this.hero.body.portrait)
+  neckline(body)
   this.hardware=hardware(body)
+  yield
   this.outfit=outfit(this.hero.body,body,a.city,a.surfaces,this.rime.binding)
   this.rime.anchor(this.hero.body)
   this.wrist=timepiece(this.hero.body)
@@ -125,8 +139,10 @@ export class Cast{
   this.chain=keepsake(this.hero.body)
   this.hero.root.scale.setScalar(1.009)
   this.hero.root.name='Mei'
+  yield
   this.nell=model(a.echo)
   this.nell.face=fitFace(this.nell.body,a.faces,0,92)
+  yield
   this.nell.hands=fitHands(this.nell.body,a)
   scene.add(this.nell.root);this.nell.root.name='Yun'
   this.nell.root.scale.setScalar(.942);this.nell.root.position.set(-2.16,.02,2.94)
@@ -141,6 +157,7 @@ export class Cast{
   this.titlePose={}
   this.gaze=eyeContact()
   this.look=0
+  yield
   this.hunters=[0,1,2].map(i=>{
    const h=model(a.hunter)
    h.pose=guardian(h,i===2)
@@ -171,7 +188,6 @@ export class Cast{
   const range=menu||g.dialogue?0:(cam?.position.distanceTo(hero.root.position)??3.6)
   const framing=cam?Math.min(1,Math.tan(cam.fov*Math.PI/360)/.444):1
   const gaze=this.gaze(g,hero,this.nell,this.clock)
-  hero.face(g,true,range*framing,menu,pose?.camera||gaze?.[0],pose)
   this.nell.face(g,true,cam?.position.distanceTo(this.nell.root.position)??3.6,menu,gaze?.[1])
   this.hero.hands(g)
   this.nell.hands(g)

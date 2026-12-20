@@ -64,8 +64,11 @@ export class City{
   this.dynamics=[]
   this.suspended=[]
  }
- assemble(){
-  sky(this);valley(this);skybridges(this);terminal(this)
+ // The offline light baker still consumes the same sequence synchronously.
+ assemble(){for(const _ of this.build()){}}
+ *build(){
+  sky(this);valley(this);yield
+  skybridges(this);terminal(this);yield
   this.cell(0,0,16,24,(k,f,r)=>overhead(k,f,r,this.w),{shadow:false})
   if(this.w)this.express=new Express(this)
   const groups=new Map(),bough={hooks:[],needles:[]}
@@ -76,6 +79,7 @@ export class City{
    groups.get(code).push(o)
   }
   for(const list of groups.values()){
+   yield
    const first=list[0]
    const xmin=Math.min(...list.map(o=>o.x-o.ex)),xmax=Math.max(...list.map(o=>o.x+o.ex))
    const zmin=Math.min(...list.map(o=>o.z-o.ez)),zmax=Math.max(...list.map(o=>o.z+o.ez))
@@ -109,18 +113,18 @@ export class City{
     indoor.flush()
    },{dynamic:first.when||first.mobile?first:null,range:76})
   }
-  choir(this);midnight(this);dialTone(this);rooms(this)
+  yield;choir(this);midnight(this);yield;dialTone(this);rooms(this);yield
   this.cell(10.7,-.51,2.76,1.724,k=>boardingHouse(k,this.w),{range:53})
   workings(this);archiveGate(this)
   if(this.w){
    this.watchman=patrol(this)
    this.floor.uniforms.uRotor.value=this.watchman.position
   }else this.lifts=cableway(this)
-  avenue(this);lanes(this);quay(this);ferry(this);stationWindows(this);aurora(this)
+  yield;avenue(this);yield;lanes(this);yield;quay(this);ferry(this);yield;stationWindows(this);aurora(this);yield
   this.globe=souvenir(this)
   lustre(this,bough)
   this.mail=postline(this)
-  shenzhen(this)
+  yield;shenzhen(this)
   this.ready=true
  }
  cell(x,z,w,d,draw,{shadow=true,range=69,dynamic=null,tick=null}={}){

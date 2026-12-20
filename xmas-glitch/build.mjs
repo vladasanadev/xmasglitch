@@ -1,6 +1,7 @@
 // Publish from the same files the dev server uses. The hosted edition
 // streams its assets. The optional standalone edition carries them as
 // base64 and creates local blob URLs only when the scene requests them.
+import {gzipSync} from 'node:zlib'
 import {build} from 'vite'
 import {createHash} from 'node:crypto'
 import {fileURLToPath} from 'node:url'
@@ -29,7 +30,7 @@ const tagAssets=/(href|src)="\.\/(mark.svg|shenzhen\/cover.webp)"/g
 // Keep returning players on the same code, stylesheet and cover pair.
 const version=bytes=>createHash('sha256').update(bytes).digest('hex').slice(0,12)
 const posters={}
-for(const path of ['shenzhen/cover.webp','shenzhen/blackout.webp']){
+for(const path of ['shenzhen/cover.webp','shenzhen/blackout.webp','shenzhen/bellwether.webp']){
  posters[path]=version(await readFile(join(media,path)))
 }
 const webSheet=sheet.replace(cssFiles,(_,dir,file)=>{
@@ -44,25 +45,41 @@ await mkdir(join(root,'dist'),{recursive:true})
 await writeFile(join(root,'dist/shenzhen.js'),script.code)
 await writeFile(join(root,'dist/shenzhen.css'),webSheet)
 await writeFile(join(root,'index.html'),web)
+// Originals remain available to the art tools. Serve only the lossless gzip
+// streams to players. A .vol suffix prevents a second HTTP decompression.
+const actors={}
+for(const name of await readdir(join(media,'art'))){
+ if(!name.endsWith('.glb'))continue
+ const file=name.replace('.glb','.vol')
+ actors[file]=gzipSync(await readFile(join(media,'art',name)),{level:9})
+ await writeFile(join(root,'dist',file),actors[file])
+}
 console.log('Pages entry',join(root,'index.html'))
 
 if(ship){
  const data={},types={'.webp':'image/webp','.svg':'image/svg+xml','.woff2':'font/woff2','.glb':'model/gltf-binary','.mp3':'audio/mpeg'}
  for(const file of await readdir(media,{recursive:true})){
-  if(file==='shenzhen/panels.webp')continue
+  if(file==='shenzhen/panels.webp'||file==='art/visage.webp'||file.endsWith('.glb'))continue
   if(!/\.(bin|vol|glb|webp|mp3|woff2|svg)$/.test(file)||file==='objects/alps.vol')continue
   const ext=extname(file)
   const bytes=await readFile(join(media,file))
   data[file]=[types[ext]||'application/octet-stream',bytes.toString('base64')]
  }
+ for(const [name,bytes]of Object.entries(actors))data['art/'+name]=['application/octet-stream',bytes.toString('base64')]
  const inline=file=>'data:'+data[file].join(';base64,')
  const css=sheet.replace(cssFiles,(_,dir,file)=>'url('+inline(dir+'/'+file)+')')
  const icon=inline('mark.svg')
- for(const path of Object.keys(data))if(path.startsWith('type/')||path==='mark.svg'||path==='shenzhen/cover.webp'||path==='shenzhen/blackout.webp')delete data[path]
+ for(const path of Object.keys(data))if(path.startsWith('type/')||path==='mark.svg'||posters[path])delete data[path]
+ // Keep each payload outside the JavaScript parser. It can be released
+ // independently as soon as its Blob URL has been made.
+ const payloads=Object.entries(data).map(([path,[type,base64]])=>{
+  if(!/^[a-z0-9_./-]+$/i.test(path))throw Error('Unsafe asset path '+path)
+  return '<script type="application/octet-stream" id="media-'+path+'" data-mime="'+type+'">'+base64+'</script>'
+ }).join('')
  const offline=document.replace(/<link rel="preload" [^>]+>/g,'').replace('./mark.svg',icon)
   .replace(/<link [^>]*rel="stylesheet"[^>]*>/g,()=>'<style>'+css+'</style>')
   .replace(/<script type="module"[^>]*><\/script>/,'')
-  .replace('</body>',()=>'<script>globalThis.xmasArchive='+JSON.stringify(data)+'</script><script type="module">'+script.code.replaceAll('</script','<\\/script')+'</script></body>')
+  .replace('</body>',()=>payloads+'<script>globalThis.xmasArchive=true</script><script type="module">'+script.code.replaceAll('</script','<\\/script')+'</script></body>')
  if(offline.includes(' src="./dist/')||offline.includes(' href="./dist/')||!offline.includes('<style>'))throw Error('Standalone bundle still needs remote files')
  await mkdir(join(root,'play'),{recursive:true})
  const file=join(root,'play','Xmas-Glitch-3D.html')

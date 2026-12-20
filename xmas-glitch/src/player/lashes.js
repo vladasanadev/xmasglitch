@@ -101,7 +101,7 @@ export function arch(parent,surface,id=-1){
  const pos=surface.attributes.position
  let delta=surface.morphAttributes.position[4]
  const index=surface.index.array
- const tris=[]
+ const bins=new Map()
  const p=new T.Vector3(),q=new T.Vector3(),r=new T.Vector3()
  for(let j=0;j<index.length;j+=3){
   const i=index[j],y=pos.getY(i)
@@ -111,26 +111,45 @@ export function arch(parent,surface,id=-1){
   q.fromBufferAttribute(pos,b).multiplyScalar(1000).sub(p)
   r.fromBufferAttribute(pos,c).multiplyScalar(1000).sub(p)
   const det=q.x*r.y-q.y*r.x
-  if(det>.000001)tris.push({a,b,c,p:p.clone(),q:q.clone(),r:r.clone(),det})
+  if(det<=.000001)continue
+  // Only the triangles over this 4 mm tile can support a brow strand.
+  // Retain triangle order and a small skirt for barycentric tolerance.
+  const triangle={a,b,c,p:p.clone(),q:q.clone(),r:r.clone(),det}
+  const lo=Math.floor((p.x+Math.min(0,q.x,r.x)-.01)/4),hi=Math.floor((p.x+Math.max(0,q.x,r.x)+.01)/4)
+  const bottom=Math.floor((p.y+Math.min(0,q.y,r.y)-.01)/4),top=Math.floor((p.y+Math.max(0,q.y,r.y)+.01)/4)
+  for(let y=bottom;y<=top;y++)for(let x=lo;x<=hi;x++){
+   const key=y*128+x
+   if(!bins.has(key))bins.set(key,[])
+   bins.get(key).push(triangle)
+  }
  }
- const m=new T.Vector3(),d=new T.Vector3()
+ const m=new T.Vector3(),d=new T.Vector3(),anchors=[]
+ let cursor=0
  function spot(x,y,offset,f){
-  let z=-1
-  for(const t of tris){
+  // All four morphs use the same seed and attachment coordinates.
+  if(f){
+   const {z,h,k,t}=anchors[cursor++]
+   m.fromBufferAttribute(delta,t.a).multiplyScalar(1-h-k)
+   m.addScaledVector(d.fromBufferAttribute(delta,t.b),h)
+   m.addScaledVector(d.fromBufferAttribute(delta,t.c),k)
+   return [x+m.x*1000,y+m.y*1000,z+m.z*1000+offset]
+  }
+  let z=-1,hit
+  for(const t of bins.get(Math.floor(y/4)*128+Math.floor(x/4))||[]){
    const u=x-t.p.x,v=y-t.p.y
    const h=(u*t.r.y-v*t.r.x)/t.det,k=(t.q.x*v-t.q.y*u)/t.det
    if(h<-.00001||k<-.00001||h+k>1.00001)continue
    const trial=t.p.z+t.q.z*h+t.r.z*k
    if(trial<z)continue
    z=trial
-   m.fromBufferAttribute(delta,t.a).multiplyScalar(1-h-k)
-   m.addScaledVector(d.fromBufferAttribute(delta,t.b),h)
-   m.addScaledVector(d.fromBufferAttribute(delta,t.c),k)
+   hit={z,h,k,t}
   }
   if(z<0)throw Error('Brow outside skin at '+x+','+y)
-  return [x+m.x*1000*f,y+m.y*1000*f,z+m.z*1000*f+offset]
+  anchors.push(hit)
+  return [x,y,z+offset]
  }
  function build(f){
+  cursor=0
   const make=sewing(parent,shade),rng=random(248)
   for(let side of [-1,1])for(let i=0;i<244;i++){
    const t=rng(),base=15+40.5*t

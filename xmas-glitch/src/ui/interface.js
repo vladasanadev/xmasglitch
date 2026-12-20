@@ -14,6 +14,21 @@ const markup=(id,html='')=>{
 const padKeys={E:'Y',F:'X',Q:'LB',J:'View',Esc:'Menu',Space:'A',Shift:'RT',C:'B',R:'L3'}
 const p=new Vector3(),world=new Vector3(),to=new Vector3()
 const keys=letter=>'<kbd>'+letter+'</kbd> '
+function beacon(site,camera){
+ const el=byId('beacon')
+ display('beacon',!!site)
+ if(!site)return
+ // Work in view space first. A target behind the player should stay on
+ // the correct turning side even when it crosses the camera plane.
+ p.set(site.x,site.y+(site.id==='phone'?1.64:.62),site.z).applyMatrix4(camera.matrixWorldInverse)
+ const side=p.x<0?-1:1,behind=p.z>-.12
+ if(!behind)p.applyMatrix4(camera.projectionMatrix)
+ const edge=behind||Math.abs(p.x)>.91
+ const x=edge?.5+side*.446:.5+.5*p.x
+ const y=edge?.46:clamp(.5-.5*p.y,.19,.73)
+ const turn=edge?-side*90:0
+ el.style.transform='translate3d('+(innerWidth*x).toFixed(1)+'px,'+(innerHeight*y).toFixed(1)+'px,0) rotate('+turn+'deg)'
+}
 function project(id,o,g,camera){
  if(!o){display(id,false);return}
  const d=o.via?o.range:dist(g,o),el=byId(id)
@@ -30,7 +45,8 @@ function project(id,o,g,camera){
  if(o.via&&!off&&!o.shift&&!o.crouch){display(id,false);return}
  const label=o.shift?'Shift to '+phaseName[o.realm]:o.crouch?'Slide':(!here?phaseName[o.realm]+' · ':'')+Math.ceil(d)+' m'
  write(id,off?(sx<0?'← '+label:label+' →'):label)
- const limit=Math.max(.08,Math.min(.4,(el.offsetWidth*.5+12)/innerWidth))
+ // Leave room for the longest guide label without flushing layout on camera movement.
+ const limit=clamp((27+el.textContent.length*5)/innerWidth,.08,.4)
  el.style.left=clamp(x,limit,1-limit)*100+'%'
  el.style.top=y*100+'%'
 }
@@ -87,6 +103,7 @@ export class Interface{
  reality(){
   const w=this.a.g.world
   document.body.dataset.world=w
+  if(w)document.querySelector('.after').classList.add('seen')
   byId('preview').setAttribute('aria-label','Switch the title scene to '+phaseName[1-w])
  }
  sound(){
@@ -153,6 +170,10 @@ export class Interface{
    if(this.a.controls.device==='pad')this.a.controls.navigate(1)
   }else answers.innerHTML=button('act',this.key('F')+(d.n===d.lines.length-1?'Close':'Continue'))
  }
+ worldLabel(g){
+  const value=g.ending?'Christmas':'In '+phaseName[g.world]+'. Shift into '+phaseName[1-g.world]
+  if(value!==this.lastRealm){this.lastRealm=value;byId('world').setAttribute('aria-label',value)}
+ }
  render(){
   const {g,view:v,controls}=this.a
   if(document.body.dataset.world!==String(g.world))document.body.dataset.world=g.world
@@ -172,11 +193,11 @@ export class Interface{
    write('task',r.read||g.ending?'The last post':r.caught?'Bring the voice home':'Find the lost signal')
    write('detail',r.read||g.ending?'':r.caught?'Shift back to Christmas':'Cross the square in Glitch')
    write('meter','')
-   for(const e of ['guide','other','danger','echoTime'])display(e,false)
+   for(const e of ['guide','other','beacon','danger','echoTime'])display(e,false)
    write('toast',g.notices[0]?.text||'')
    markup('health','')
    markup('world',g.ending?'Christmas':phaseName[g.world]+' '+this.key('E')+'Shift')
-   byId('world').setAttribute('aria-label',g.ending?'Christmas':'In '+phaseName[g.world]+'. Shift into '+phaseName[1-g.world])
+   this.worldLabel(g)
    byId('prompt').dataset.command='act'
    display('prompt',true)
    markup('prompt',this.key('F')+'Skip ride')
@@ -190,7 +211,7 @@ export class Interface{
   write('detail',guide||o.secondary||site?.id==='gate'||g.idle>9||g.z< -26&&!g.ending?o.detail:'')
   const change=g.z<26.3&&g.flags.call&&!g.flags.nell&&!g.world&&!g.ending&&!g.rewind
   markup('world',g.ending?'Christmas':phaseName[g.world]+' '+this.key('E')+'Shift')
-  byId('world').setAttribute('aria-label',g.ending?'Christmas':'In '+phaseName[g.world]+'. Shift into '+phaseName[1-g.world])
+  this.worldLabel(g)
   write('meter','Fragments  '+g.fragments+' / 5')
   markup('health',!g.boss&&!g.hounds.length?'':Array.from({length:3},(_,i)=>'<b class="'+(g.hp>i?'lit':'')+'"></b>').join(''))
   const sounding=g.signalUntil>g.age
@@ -199,7 +220,8 @@ export class Interface{
   if(left>0)byId('echoTime').firstChild.style.transform='scaleX('+clamp(left)+')'
   const danger=pressure(g)
   display('danger',danger);write('danger',danger)
-  const show=guide||g.boss||!g.flags.call&&g.elapsed>6&&g.z<26.3||g.idle>16
+  const show=guide||g.boss
+  beacon(!show&&!g.crossing&&site&&site.id!==near?.id?site:null,v.camera)
   const bird=v.wren.marker
   const aim=bird&&bird.id===site?.id&&!bird.arrived?bird:site
   project('guide',show&&aim&&(site.id!==near?.id||bird?.shift)?aim:null,g,v.camera)

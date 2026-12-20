@@ -64,3 +64,18 @@ test('surface height streams cover all three matching normal layers at both reso
  assert.ok(roadMesh('street',false).index.count>roadMesh('street',true).index.count)
  assert.equal(roadMesh('platform',false).index.count*2,roadMesh('concourse',false).index.count)
 })
+
+test('the footprint culling box contains every live ripple, including ring wraparound',()=>{
+ const road=new Street({uniforms:{}},{uniforms:{}})
+ const box=road.uniforms.uPrintBounds.value
+ for(let i=0;i<45;i++){
+  road.step({age:i},{x:i===0?-80:Math.sin(i)*8,z:2*i,yaw:i})
+  for(const p of road.uniforms.prints.value){
+   if(p.y===-1000)continue
+   assert.ok(p.x-.825>box.x&&p.y-.825>box.y&&p.x+.825<box.z&&p.y+.825<box.w)
+  }
+  if(i>=14)assert.ok(box.x> -10)
+ }
+ road.reset()
+ assert.ok(box.x>box.z&&box.y>box.w)
+})

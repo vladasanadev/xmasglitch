@@ -377,6 +377,10 @@ export class Kit{
   this.trim?.flush()
   for(const [source,b] of this.batches){
    const geo=new T.BufferGeometry()
+   // Instances differ in finish only. Do not rescan every vertex of the
+   // same street lamp, window or railing for each block in both cities.
+   if(!source.boundingSphere)source.computeBoundingSphere()
+   geo.boundingSphere=source.boundingSphere.clone()
    geo.name=source.name
    geo.setIndex(source.index)
    for(const [name,a] of Object.entries(source.attributes))geo.setAttribute(name,a)

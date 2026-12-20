@@ -5,7 +5,7 @@ import {mix,smooth} from '../adventure/math.js'
 // Register the new facial cage to the approved, rigged head. These are
 // measurements of the eye sockets, brow, jaw and mouth in bind pose, in m.
 const bridge=1.6355
-function register(point){
+export function register(point){
  const x=point.x,y=point.y-1.64
  const nose=Math.exp(-x*x*1550-600*(y+.033)**2)
  const lower=smooth((-y-.036)/.062)

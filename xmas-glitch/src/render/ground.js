@@ -25,7 +25,7 @@ const fragmentShader=baseFragment+pulseGLSL+cobbleGLSL+raindrop+tracksGLSL+`
  varying vec2 vUV;
  uniform sampler2D uMirror;
  uniform mat4 uMirrorView;
- uniform vec4 prints[14];
+ uniform vec4 prints[14],uPrintBounds;
  uniform float uRelief,printTime[14];
  uniform vec3 others[3],uSoles[4];
  uniform vec3 uRotor;
@@ -118,7 +118,7 @@ const fragmentShader=baseFragment+pulseGLSL+cobbleGLSL+raindrop+tracksGLSL+`
   float print=0.,rim=0.;
   vec2 kick=vec2(0.),soleSlope=vec2(0.);
   float footPixel=clamp(length(fwidth(p))*.54,.0015,.019);
-  if(dist<14.&&abs(uBridge-2.)>.51){
+  if(dist<14.&&abs(uBridge-2.)>.51&&all(greaterThanEqual(p,uPrintBounds.xy))&&all(lessThanEqual(p,uPrintBounds.zw))){
    for(int j=0;j<14;j++){
     vec4 foot=prints[j];
     vec2 f=p-foot.xy;
@@ -424,6 +424,7 @@ export class Street{
    uCar:{value:new T.Vector3(-83,0,0)},
    uRotor:{value:new T.Vector3(0,0,-1040)},
    uRelief:{value:1},
+   uPrintBounds:{value:new T.Vector4(1,1,-1,-1)},
    printTime:{value:new Float32Array(14).fill(-12)},
    prints:{value:Array.from({length:14},()=>new T.Vector4(0,-1000,1,0))},
    uSoles:{value:Array.from({length:4},()=>new T.Vector3(0,-1000,-1000))},
@@ -447,7 +448,17 @@ export class Street{
   const sign=i%2?1:-1,yaw=shoe?.yaw??g.heading+sign*.091
   const x=shoe?.x??g.x+sign*.109*Math.cos(yaw)
   const z=shoe?.z??g.z-sign*.109*Math.sin(yaw)
-  return this.uniforms.prints.value[i].set(x,z,Math.cos(yaw),-Math.sin(yaw))
+  const prints=this.uniforms.prints.value
+  const mark=prints[i].set(x,z,Math.cos(yaw),-Math.sin(yaw))
+  // Strictly enclose the largest squared-distance test (.68) in both
+  // shader stages. Rebuild on replacement, never every frame.
+  let l=x,b=z,r=x,t=z
+  for(let j=0;j<Math.min(this.index,prints.length);j++){
+   const p=prints[j]
+   l=Math.min(l,p.x);b=Math.min(b,p.y);r=Math.max(r,p.x);t=Math.max(t,p.y)
+  }
+  this.uniforms.uPrintBounds.value.set(l-.83,b-.83,r+.83,t+.83)
+  return mark
  }
  soles(mesh){
   const v=this.uniforms.uSoles.value
@@ -463,6 +474,7 @@ export class Street{
  }
  reset(){
   this.index=0
+  this.uniforms.uPrintBounds.value.set(1,1,-1,-1)
   this.uniforms.printTime.value.fill(-12)
   for(const p of this.uniforms.prints.value)p.set(0,-1000,1,0)
  }

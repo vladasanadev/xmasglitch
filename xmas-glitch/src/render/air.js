@@ -125,7 +125,7 @@ const integrate='#define AIR_BOUNDARY 1\n'+volumeGLSL+rotorMask+`
    vec3 p=eye+D*t;
    vec3 q=moonPos+rayStep*stepAt;
    float outside=max(abs(q.x-.5),abs(q.y-.5));
-   float sun=texture(lunarDepth,q)*(1.-smoothstep(.391,.50,outside));
+   float sun=outside>=.5?0.:texture(lunarDepth,q)*(1.-smoothstep(.391,.50,outside));
    float h=p.y-deck;
    vec3 drift=p*vec3(.247,.716,.268)+vec3(-time*.177,-time*.069,time*.073);
    float density=vapour(drift)+.58*vapour(drift*2.52+vec3(7.3,-time*.119,1.));

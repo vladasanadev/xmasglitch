@@ -78,6 +78,9 @@ function fixed(city){
    const box=batchBounds(o).applyMatrix4(o.matrixWorld).expandByScalar(.023)
    o.userData.flightBox=box.clone().expandByScalar(2.927)
    o.userData.streetBox=box
+   // The mesh is immutable and its world transform is already current.
+   o.matrixAutoUpdate=false
+   o.matrixWorldAutoUpdate=false
    if(o.userData.profile)(c.turned??=[]).push(o)
   }
  }
@@ -92,8 +95,10 @@ export class Sightline{
   const mirror=view.mirrors.map(m=>m.camera)
   const scene=view.scene
   this.enabled=true
-  let checking=null
+  const shadowLens=new T.Frustum(),shadowClip=new T.Matrix4()
+  let checking=null,shadowCamera=null
   scene.onBeforeRender=(r,s,camera)=>{
+   shadowCamera=null
    if(!this.enabled||camera!==view.camera&&camera!==mirror[0]&&camera!==mirror[1]){
     checking=null;return
    }
@@ -112,6 +117,15 @@ export class Sightline{
     const box=view.phase>.72?o.userData.streetBox:o.userData.flightBox
     if(!lens.intersectsBox(box))return
     for(let i=0;i<blocking.length;i++)if(blocking[i].behind(box))return
+   }
+   // The directional depth pass also benefits from the exact world box.
+   // Never use eye-space wall occlusion for a light camera.
+   if(this===renderer&&checking&&cam.isOrthographicCamera&&mat.isMeshDepthMaterial&&o.userData.streetBox){
+    if(cam!==shadowCamera){
+     shadowLens.setFromProjectionMatrix(shadowClip.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))
+     shadowCamera=cam
+    }
+    if(!shadowLens.intersectsBox(o.userData.streetBox))return
    }
    raw.call(this,cam,scene,geo,mat,o,group)
   }

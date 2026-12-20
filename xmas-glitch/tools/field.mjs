@@ -3,6 +3,7 @@
 import * as T from 'three'
 import {readFile,writeFile,stat,mkdir} from 'node:fs/promises'
 import {execFileSync} from 'node:child_process'
+import {packLight} from '../src/render/light-codec.js'
 import {gzipSync} from 'node:zlib'
 import {join} from 'node:path'
 import {cars,onStreet,axle} from '../src/adventure/traffic.js'
@@ -68,7 +69,7 @@ for(let w of [0,1]){
  execFileSync(exe,[file,out],{stdio:'inherit'})
  const values=await readFile(out)
  if(values.length!==bytes)throw Error('Unexpected field length')
- const compressed=gzipSync(values,{level:9})
+ const compressed=gzipSync(packLight(values,atlasSize[0]),{level:9})
  await writeFile('public/light/'+(w?'fault':'winter')+'.vol',compressed)
  console.log(w,all.length/17,'solids,',lamps.length,'fixtures,',compressed.length,'compressed bytes')
 }
