@@ -118,7 +118,7 @@ export class Cast{
   shoulders(body)
   neckline(body,this.hero.body.portrait)
   this.hardware=hardware(body)
-  this.outfit=outfit(this.hero.body,body,a.city,a.surfaces)
+  this.outfit=outfit(this.hero.body,body,a.city,a.surfaces,this.rime.binding)
   this.rime.anchor(this.hero.body)
   this.wrist=timepiece(this.hero.body)
   this.clock=this.hero.body.getObjectByName('Meridian N° 404')

@@ -44,11 +44,17 @@ const atmosphere=fogFilter+`
   color=mix(color,scatter,fog*.512);
   // Soot accumulates in layers along sightlines. Leave the near player
   // and close conversations free of the sunlit dust.
-  float dust=(1.-exp(-.016*max(.0,z-5.)))*inWorld;
-  float bank=1.-smoothstep(.045,.57,abs(direction.y));
-  color=mix(color,scatter*vec3(1.19,.91,.77),dust*weight*(.14+.276*bank));
+  float dust=(1.-exp(-.032*max(.0,z-3.4)))*inWorld;
+  float bank=1.-smoothstep(.034,.385,abs(direction.y));
+  // A pale bank sits over the water and between successive rooflines.
+  // Keep the lights on the far shore and their reflected streaks legible.
+  float shore=smoothstep(-24.,12.,eyeOrigin.z);
+  float water=shore*smoothstep(.04,.72,direction.z);
+  vec3 honey=mix(vec3(.473,.179,.081),vec3(.654,.242,.113),water);
+  vec3 suspended=mix(scatter,honey,.66+.27*bank);
+  color=mix(color,suspended,dust*weight*(.152+(.273+.263*water)*bank));
   vec3 medium=fetchAir(uv,z);
-  medium*=1.-weight*(.235+.51*smoothstep(58.,146.,z));
+  medium*=1.-weight*(.153+.61*smoothstep(48.,153.,z));
   color=color*exp(-dot(medium,coeff)*1.416)+medium*.91;
   return color;
  }
@@ -190,18 +196,20 @@ const finalShader=pulseGLSL+contactResolve+`
   }
   color+=halo*bloom+line*mix(vec3(.005,.003,.002),vec3(.002,.005,.008),realm);
   color+=flash*vec3(.58,.21,.042)*exp(-3.*radius);
-  color*=1.-(.367+.076*weight)*smoothstep(.154,.722,length(v-.5));
+  color*=1.-(.367-.038*weight)*smoothstep(.154,.722,length(v-.5));
   color*=1.+reflectionTime*.18;
   // Cyan fluorescents become sodium vapour in the eclipse. Use the
   // transition weight rather than the button state for a continuous shift.
   vec3 sodium=max(color,vec3(0.));
   float cyan=max(0.,max(sodium.b,sodium.g)-sodium.r);
   float power=dot(sodium,vec3(.256,.591,.153));
-  vec3 tungsten=sodium*vec3(.98,.825,.757)+vec3(.194,.079,.054)*power;
+  vec3 tungsten=sodium*vec3(.952,.859,.805)+vec3(.166,.078,.061)*power;
   float fluorescent=smoothstep(.0,.58,cyan/(.025+power));
   tungsten=mix(tungsten,power*vec3(1.89,.829,.359),.944*fluorescent);
   color=mix(color,tungsten,weight);
   color=filmic(color*exposure);
+  // Gentle shadow lift from light scattered in the wet air.
+  color+=weight*vec3(.012,.0055,.0031)*(1.-smoothstep(.03,.42,dot(color,coeff)))*smoothstep(3.,17.,z);
   color=mix(color,vec3(.66,.014,.008),hurt*smoothstep(.02,.65,length(v-.5)));
   color=mix(color,vec3(.017,.042,.079),death);
   gl_FragColor=vec4(color,1.);
@@ -285,10 +293,10 @@ export class Lens{
   u.noise.value=w*(Math.sin(t*1.4)>.972&&!g.dialogue?.69:.02);u.flash.value=flare
   u.frustum.value.set(cam.near,cam.far)
   u.lens.value.set(1/cam.projectionMatrix.elements[0],1/cam.projectionMatrix.elements[5])
-  u.bloom.value=this.bloom*(w?.147:.149)
+  u.bloom.value=this.bloom*(w?.158:.149)
   u.exposure.value=this.light*(w?.977:.978)
   const weather=u.weight.value
-  u.mist.value.set(.06+.407*weather,.109+.063*weather,.158-.085*weather)
+  u.mist.value.set(.06+.452*weather,.109+.089*weather,.158-.064*weather)
   u.reflectionTime.value=g.help>0?1:0
   u.death.value=g.rewind>0?.6*Math.sin(g.rewind*Math.PI/.83)**6:0
   u.focus.value=this.focusDepth||Math.hypot(cam.position.x-g.x,cam.position.z-g.z,cam.position.y-g.y-1.3)

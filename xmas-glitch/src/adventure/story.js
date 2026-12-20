@@ -149,7 +149,9 @@ export function currentCase(g){
  if(f.stamp&&g.x>21.27&&g.z>=-11&&g.z<=1)return a('rook','Leave the sorting room',w?'Use the open shutter or the parcel door in the south wall.':'Switch to Glitch to pass through the shutter.')
  if(!f.spring)return workshopGoal(g,a)
  if(!f.stamp)return postGoal(g,a)
- if(!f.gate)return a('gate','Open the clock gate','Set the spring and the address into the gate at the north end of the square.')
+ if(!f.gate)return a('gate','Open the clock gate',g.letters<3?
+  'The gate is north of the square. Three optional letters unlock another ending. Check your journal before you board.':
+  'Set the spring and the address into the gate at the north end of the square.')
  if(!f.ticket){
   if(g.floor?.kind==='car')return a('reader','Punch your ticket','The brass reader is near the front of the last carriage.')
   if(g.z> -43)return a('roofs','Climb to the rooftops','The stairs run under the clock. A second flight runs along the east wall.')

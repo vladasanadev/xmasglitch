@@ -100,3 +100,24 @@ test('the moving gate and its lock block the actual opening even on a dialogue s
   assert.ok(loaded.flags.gate&&!loaded.space.block(loaded,0,0,-24.59))
  }
 })
+
+test('each ending leads back to Yun and saves the final conversation',()=>{
+ for(const mode of [{},{choose:1},{letters:true}]){
+  const {g}=journey(mode)
+  assert.equal(g.objective.site.id,'after')
+  for(let i=0;i<360&&g.nearby?.id!=='after';i++){
+   const dx=-1.65-g.x,dz=3.7-g.z,d=Math.hypot(dx,dz)
+   g.advance(1/60,{x:dx/d,z:dz/d})
+  }
+  assert.equal(g.nearby?.id,'after')
+  g.advance(1/60,{action:true})
+  assert.equal(g.dialogue.anchor.id,'after')
+  while(g.dialogue)g.next()
+  assert.equal(g.flags.farewell,true)
+  const saved=new Adventure({save:g.save()})
+  assert.equal(saved.objective.title,'Christmas morning')
+  assert.equal(saved.objective.site,null)
+  assert.equal(saved.ending,g.ending)
+  assert.equal(saved.fragments,5)
+ }
+})

@@ -1,8 +1,9 @@
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {atBone} from './faces.js'
-import {crown,braid} from './copper.js'
-import {smooth,TAU} from '../adventure/math.js'
+import {braid} from './copper.js'
+import {snowPrint} from '../render/damp.js'
+import {random,smooth,TAU} from '../adventure/math.js'
 
 // All measurements below use the skeleton's rest frame, in millimetres.
 const vec=(...p)=>new T.Vector3(...p)
@@ -30,53 +31,109 @@ function surface(n,m,point){
  }
  return g
 }
-function cloth(hex,hide){
+function cloth(hex,hide,weather,cut='trim'){
+ // Area of one UV tile in the rest pose, in metres. Keep crystals the
+ // same physical size on a cuff, a shoulder panel and the hood.
+ const scale={hood:[.84,.356],mantle:[1.52,.293],sleeve:[.465,.587],trim:[.56,.138]}[cut]
  const m=new T.MeshStandardMaterial({color:hex,side:T.DoubleSide,roughness:.595,metalness:.052})
  m.onBeforeCompile=shader=>{
+  shader.uniforms.powderState=weather
+  shader.uniforms.hoodPanel={value:cut==='hood'?1:0}
+  shader.uniforms.patternSize={value:new T.Vector2(...scale)}
   shader.uniforms.tanned={value:hide.albedo};shader.uniforms.grainMap={value:hide.normal}
-  shader.vertexShader='varying vec2 sewn;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n sewn=uv;')
-  shader.fragmentShader='uniform highp sampler2DArray tanned,grainMap;varying vec2 sewn;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-  vec2 grid=sewn*vec2(907.,611.);
+  shader.vertexShader='varying vec2 sewn;varying vec3 patternPoint;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n sewn=uv;patternPoint=position;')
+  shader.fragmentShader=snowPrint+'uniform vec4 powderState;uniform vec2 patternSize;varying vec3 patternPoint;uniform float hoodPanel;uniform highp sampler2DArray tanned,grainMap;varying vec2 sewn;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+  float rear=hoodPanel*smoothstep(.057,.139,-patternPoint.z);
+  vec2 panelUV=mix(sewn,vec2(.5+patternPoint.x*1.21,3.1*(patternPoint.y-1.452)),rear);
+  vec2 grid=panelUV*vec2(907.,611.);
   vec2 p=floor(grid);
   float h=fract(52.982*fract(dot(p,vec2(.06711,.00583))));
   float fine=1.-smoothstep(.5,3.,length(fwidth(grid)));
   float dust=smoothstep(.965,.999,h)*fine;
   float woven=sin(grid.x*3.14)*cos(grid.y*3.14)*.12;
   diffuseColor.rgb*=.91+.49*(h-.5)*fine+fine*woven;
-  vec2 leatherUV=sewn*vec2(4.,.74)+vec2(.028*sin(sewn.y*9.),.016*sin(sewn.x*37.6991));
+  vec2 leatherUV=panelUV*vec2(4.,.74)+vec2(.028*sin(sewn.y*9.),.016*sin(sewn.x*37.6991));
   vec3 vegTan=texture(tanned,vec3(leatherUV,11.)).rgb;
   vec3 crease=texture(grainMap,vec3(leatherUV,11.)).rgb;
   float grainValue=clamp(dot(vegTan,vec3(1.89,1.76,1.05)),.23,1.47);
   float stitch=abs(fract(sewn.x*10.+.025*sin(16.*sewn.y))-.5);
   float seam=1.-smoothstep(.003,.019+min(.025,fwidth(stitch)),stitch);
-  float dash=.5+.44*sin(sewn.y*284.);
+  seam*=1.-hoodPanel;
+  float topstitch=abs(abs(patternPoint.x)-.0053);
+  float row=1.-smoothstep(.00037,.00087+fwidth(topstitch),topstitch);
+  seam+=rear*row*(1.-smoothstep(.002,.004,fwidth(patternPoint.y)));
+  float dash=.5+.44*sin(panelUV.y*284.);
   diffuseColor.rgb*=.51+.89*grainValue;
   diffuseColor.rgb+=vec3(.127,.111,.086)*dust+vec3(.131,.079,.028)*seam*dash;
+  vec2 clothPos=panelUV*patternSize;
+  float upward=max(0.,(vec4(normalize(vNormal),0.)*viewMatrix).y);
+  float powder=crystals(clothPos,powderState.x,upward);
+  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.766,.818,.856),powder);
   `).replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
-   roughnessFactor=clamp(.61+.135*(grainValue-.62)+.28*(crease.y-.5),.39,.81);
+   roughnessFactor=clamp(.706+.11*hoodPanel+.12*(grainValue-.62)+.24*(crease.y-.5),.56,.93);
+   roughnessFactor=mix(roughnessFactor,.93,powder);
   `).replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
    vec3 U=dFdx(-vViewPosition),V=dFdy(-vViewPosition);
-   normal=normalize(normal+.48*(U*(crease.x-.502)+V*(crease.y-.502))/max(.00001,length(U)+length(V)));
+   normal=normalize(normal+.79*(U*(crease.x-.502)+V*(crease.y-.502))/max(.00001,length(U)+length(V)));
+  `).replace('#include <opaque_fragment>',`
+   outgoingLight-=totalSpecular*(.45+.34*hoodPanel);
+   #include <opaque_fragment>
   `)
  }
  m.customProgramCacheKey=()=> 'glacierTwill'
  return m
 }
 
-// A porcelain shell with a smoked silver layer. The city reflection moves
-// with the camera, but the pinhole lights and gold inlay stay on the mask.
+function rim(a){
+ const s=Math.sin(a),c=Math.cos(a)
+ return vec(111*c*(1+.081*s),1625+129*s,90+11*s-8*c*c)
+}
+function shearling(parent){
+ const rnd=random(153022),pos=[],rgb=[],idx=[]
+ const base=new T.MeshStandardMaterial({color:0x977b5e,roughness:1,side:T.DoubleSide})
+ part(parent,'Folded fleece',surface(128,16,(a,t)=>{
+  const v=TAU*t,r=20.5+1.7*Math.sin(23*a)+1.13*Math.sin(31*a+1.6)
+  return rim(a).add(vec(Math.cos(a)*Math.cos(v),Math.sin(a)*Math.cos(v),Math.sin(v)).multiplyScalar(r))
+ }),base,false)
+ for(let i=0;i<8350;i++){
+  const a=rnd()*TAU,b=rnd()*TAU
+  const along=vec(-Math.sin(a),Math.cos(a),0)
+  const normal=vec(Math.cos(a)*Math.cos(b),Math.sin(a)*Math.cos(b),Math.sin(b))
+  const origin=rim(a).addScaledVector(normal,16+rnd()*4)
+  const len=8+rnd()**1.84*17+3*Math.sin(a*21)+2.7*Math.sin(13*a+b)
+  const w=1.14+rnd()*1.54,wisp=rnd()*9-4.5
+  const tone=new T.Color(i%9===0?0xfff6e8:i%5===1?0xc69f75:0xf1d7b7)
+  tone.multiplyScalar(.51+rnd()*.52+.13*Math.cos(21*a+b))
+  const curl=rnd()*TAU,tilt=rnd()*.56-.28
+  let start=pos.length/3
+  for(let j=0;j<=3;j++){
+   const t=j/3
+   const v=origin.clone().addScaledVector(normal,t*len).addScaledVector(along,t*(wisp+6.4*Math.sin(a*17+b*2)+Math.sin(curl+5.2*t)*3.3))
+   v.y-=t*t*9;v.z+=t*(3*Math.cos(36*a)+3.8*Math.sin(4*t+curl))
+   for(const sign of [-1,1]){
+    const pt=v.clone().addScaledVector(along,sign*w*(1-.976*t)).addScaledVector(normal,sign*tilt*w*(1-t))
+    pos.push(...pt.toArray());rgb.push(...tone.toArray().map(x=>x*(.39+.85*t)))
+   }
+   if(j){const q=start+2*j;idx.push(q-2,q-1,q,q,q-1,q+1)}
+  }
+ }
+ const geo=new T.BufferGeometry()
+ geo.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+ geo.setAttribute('color',new T.Float32BufferAttribute(rgb,3))
+ geo.setIndex(idx);geo.computeVertexNormals()
+ return part(parent,'Shearling guard hairs',geo,new T.MeshStandardMaterial({side:T.DoubleSide,vertexColors:true,roughness:1}),false)
+}
 function visor(textures){
  return new T.ShaderMaterial({
   side:T.DoubleSide,
   uniforms:{sky:{value:textures.bay},other:{value:textures.ruin},night:{value:0}},
-  vertexShader:`varying vec3 N,P,Q;
+  vertexShader:`varying vec3 N,P;
    void main(){
     vec4 wp=modelMatrix*vec4(position,1.);
     N=normalize(mat3(modelMatrix)*normal);P=wp.xyz;
-    Q=position-vec3(0.,1618.,0.);
     gl_Position=projectionMatrix*viewMatrix*wp;
    }`,
-  fragmentShader:`varying vec3 N,P,Q;
+  fragmentShader:`varying vec3 N,P;
    uniform sampler2D sky,other;
    uniform float night;
    void main(){
@@ -85,60 +142,68 @@ function visor(textures){
     float f=1.-abs(dot(E,n));
     vec2 uv=vec2(fract(.54+atan(R.x,R.z)*.205),clamp(.56+R.y*.53,.01,.988));
     vec3 env=mix(texture2D(sky,uv).rgb,texture2D(other,uv).rgb,night);
-    float horizon=exp(-8.*abs(R.y+.23));
-    float highlight=pow(max(0.,dot(R,normalize(vec3(-.34,.7,.67)))),166.);
-    float strip=pow(max(0.,1.-abs(R.x-.74-R.y*.31)),154.)*smoothstep(-.12,.19,R.y);
-    vec3 lacquer=vec3(.002,.004,.007)+env*(.058+.41*horizon+.10*f);
-    lacquer+=vec3(.019,.046,.059)*f*f+vec3(.3,.5,.64)*highlight+vec3(1.,.35,.10)*strip;
-    lacquer+=vec3(.26,.155,.043)*pow(f,6.);
-    float radius=length(vec2(abs(Q.x)-39.,Q.y-5.));
-    float aa=clamp(fwidth(radius),.35,5.);
-    float light=1.-smoothstep(1.52-aa,2.21+aa,radius);
-    lacquer+=vec3(5.6,.83,.065)*(light+.18*exp(-.31*radius))*smoothstep(70.,98.,Q.z);
+    float horizon=exp(-14.*abs(R.y+.09));
+    float edge=f*f;
+    vec3 lacquer=vec3(.0012,.0023,.0037)+env*(.029+.133*horizon+.062*edge);
+    lacquer+=mix(vec3(.009,.023,.037),vec3(.063,.027,.014),night)*edge;
     gl_FragColor=vec4(lacquer,1.);
    }`
  })
 }
-function maskAndHair(root,textures){
+function hood(root,textures,hide,weather){
  const group=new T.Group();group.scale.setScalar(.001);root.add(group)
  const mask=visor(textures)
+ // The shell returns inside the fleece. Nothing is drawn on the glass.
  function shield(a,u){
-  const s=Math.sin(a),c=Math.cos(a),r=Math.sin(u*1.407)
-  const x=89*c*r*(1+.235*s*r),y=1618+116*s*r
-  return vec(x,y,18+109*Math.cos(u*1.407)+7*s*r+4*Math.exp(-x*x/242)*(1.-smooth((y-1620)/40)))
+  const s=Math.sin(a),c=Math.cos(a),r=Math.sin(u*1.51)
+  return vec(108*c*r*(1+.14*s*r),1621+130*s*r,32+108*Math.cos(u*1.51)+9*s*r)
  }
- part(group,'Obsidian · eclipse mask',surface(88,39,shield),mask)
- const seal=new T.MeshStandardMaterial({color:0x151116,metalness:.32,roughness:.41,side:T.DoubleSide})
- const metal=new T.MeshStandardMaterial({color:0xe9b655,metalness:.53,roughness:.33,side:T.DoubleSide,emissive:0x431600})
- for(const [r,w,m] of [[.94,5,seal],[.86,1.38,metal]]){
-  part(group,'Visor rim',surface(96,8,(a,t)=>shield(a,r).add(vec(Math.cos(a)*Math.cos(TAU*t),Math.sin(a)*Math.cos(TAU*t),Math.sin(TAU*t)).multiplyScalar(w))),m,false)
+ part(group,'Obsidian · plain black faceplate',surface(96,45,shield),mask)
+ const seal=new T.MeshStandardMaterial({color:0x100d10,roughness:.72,side:T.DoubleSide})
+ const crimson=cloth(0x80141a,hide,weather,'hood')
+ // The seams follow the crown over the back of the skull.
+ const shell=(a,t)=>{
+  const s=Math.sin(a),c=Math.cos(a)
+  // Two side panels join along the crown. The gathers collect at the
+  // nape, then die out before the rounded back of the hood.
+  const q=Math.PI*.5*t,arc=Math.sin(q),roll=Math.cos(q)
+  const gather=Math.sin(11*a+8*t)*2.5+Math.cos(17*a-3*t)*1.4+Math.sin(23*a+20*t)
+  const crumple=(.37+.56*smooth((-s+.25)/.96))*gather*roll*roll
+  const dist=roll*(1+.52*arc),x=(113+crumple)*c*dist
+  const y=1620-7*arc+(133+crumple)*s*dist-17*arc*arc
+  const seam=Math.exp(-x*x/77)
+  const relaxed=4.7*Math.sin(x*.036+(y-1550)*.052)*smooth((1610-y)/98.)
+  const z=88-249*arc+crumple*.7+(2.8*seam+relaxed)*arc
+  return vec(x,y,z)
  }
- const veins=[]
- for(const points of [
-  [[.934,.51],[.794,.614],[.525,.709],[.277,.747],[.05,.762],[-.054,.721],[-.174,.744],[-.35,.74],[-.477,.661],[-.61,.696],[-.778,.721],[-1.15,.852],[-1.445,.95]],
-  [[.79,.594],[.84,.48],[.947,.407],[1.04,.411]],
-  [[.3,.739],[.53,.597],[.677,.488],[.696,.42]],
-  [[-.05,.723],[-.141,.633],[-.22,.615],[-.279,.572]],
-  [[-.477,.661],[-.575,.564],[-.72,.518]],
-  [[2.512,.75],[2.773,.795],[3.44,.812],[3.99,.848]]
- ]){
-  const pts=points.map(([a,r])=>shield(a,r).add(vec(Math.cos(a)*1.5,Math.sin(a)*1.3,1.55)))
-  veins.push(new T.TubeGeometry(new T.CatmullRomCurve3(pts),40,points.length>8?1.0:.63,4))
+ part(root,'Storm hood',surface(112,55,shell).scale(.001,.001,.001),crimson)
+ // A gathered cowl rolls around the nape and settles over the shoulder cape.
+ const cowl=(a,t)=>{
+  const s=Math.sin(a),c=Math.cos(a),r=Math.sin(t*Math.PI)
+  const wave=Math.cos(6*a+3*t)+.49*Math.sin(14*a+5*t)
+  return vec((116+34*r+6*wave)*c,1560-111*t+18*c*c+29*s+6*wave,
+   (114+33*r+7*wave)*s-29-11*t)
  }
- part(group,'Lacquer and gilt · cloud scroll',mergeGeometries(veins),metal,false)
- const skull=part(group,'Inner mask',new T.SphereGeometry(1,48,32),seal)
- skull.position.set(0,1624,-2);skull.scale.set(91,117,95)
- const neck=part(group,'Neck guard',new T.SphereGeometry(1,28,18),seal)
- neck.position.set(0,1517,-13);neck.scale.set(74,87,79)
- crown(group,surface,part)
- return world=>{mask.uniforms.night.value=world}
+ part(root,'Gathered hood lining',surface(92,24,cowl).scale(.001,.001,.001),crimson)
+ const piping=new T.MeshStandardMaterial({color:0x550f0a,roughness:.59})
+ const seams=[]
+ for(const a of [.69,Math.PI/2,2.45,3.88,Math.PI*1.5,5.55]){
+  const path=Array.from({length:48},(_,i)=>shell(a+.012*Math.sin(i*.135),i/47))
+  seams.push(new T.TubeGeometry(new T.CatmullRomCurve3(path),48,1.27,5,false))
+ }
+ part(group,'Sealed hood seams',mergeGeometries(seams),piping,false)
+ const tufts=shearling(group)
+ const neck=new T.Mesh(new T.SphereGeometry(1,36,22),seal)
+ neck.position.set(0,1518,1);neck.scale.set(82,81,91);group.add(neck)
+ return (world,near)=>{mask.uniforms.night.value=world;tufts.visible=near}
 }
+
 
 // The outer storm yoke is cut on the bias and falls further over the
 // sleeves. Its centre notch frames a light visible from the chase camera.
-function cape(spine,hide){
+function cape(spine,hide,weather){
  const g=new T.Group();g.scale.setScalar(.001);spine.add(g)
- const shell=cloth(0x42342f,hide),panel=cloth(0x2b2120,hide),brocade=cloth(0x8c1a0a,hide)
+ const shell=cloth(0x641517,hide,weather,'mantle'),panel=cloth(0x481615,hide,weather,'mantle'),brocade=cloth(0x901b11,hide,weather)
  const gilt=new T.MeshStandardMaterial({color:0xbd8144,metalness:.46,roughness:.39,side:T.DoubleSide})
  const rims=[],stitches=[]
  const curve=(fn,r)=>new T.TubeGeometry(new T.CatmullRomCurve3(Array.from({length:101},(_,j)=>fn(TAU*j/101)),true),104,r,5,true)
@@ -184,7 +249,7 @@ function cape(spine,hide){
  part(g,'Transit beacon',new T.BoxGeometry(64,6,6).translate(0,1366,-201),beacon,false)
 }
 
-function sleeves(body,hide){
+function sleeves(body,hide,weather){
  const ids=[],weights=[],rgb=[],pieces=[]
  const bones=body.skeleton.bones,find=name=>bones.findIndex(b=>b.name===name)
  for(const sign of [-1,1]){
@@ -202,7 +267,7 @@ function sleeves(body,hide){
    ids.push(shoulder,up,fore,0);weights.push(cap,1-cap-elbow,elbow,0)
    const stripe=Math.abs(Math.sin(a))
    const seam=Math.abs(t-.326)<.009||Math.abs(t-.89)<.009
-   const hue=t>.923||seam?0x130f0e:stripe<.041&&sign*rel.x>0?0x62402d:0x332422
+   const hue=t>.923||seam?0x130f0e:stripe<.098&&sign*rel.x>0?0xb59268:0x701518
    const dye=new T.Color(hue).multiplyScalar(.94+.08*Math.sin(t*113+2*a))
    rgb.push(...dye.toArray())
    return q
@@ -213,7 +278,7 @@ function sleeves(body,hide){
  geometry.setAttribute('skinIndex',new T.Uint16BufferAttribute(ids,4))
  geometry.setAttribute('skinWeight',new T.Float32BufferAttribute(weights,4))
  geometry.setAttribute('color',new T.Float32BufferAttribute(rgb,3))
- const m=cloth(0xffffff,hide);m.vertexColors=true
+ const m=cloth(0xffffff,hide,weather,'sleeve');m.vertexColors=true
  const mesh=new T.SkinnedMesh(geometry,m);mesh.name='Padded flight sleeves'
  mesh.position.copy(body.position);mesh.scale.copy(body.scale);mesh.quaternion.copy(body.quaternion)
  mesh.bindMode=body.bindMode;mesh.bind(body.skeleton,body.bindMatrix)
@@ -257,12 +322,12 @@ function craneBadge(hero){
   badge.position.set(s*.313,1.255,-.047);badge.rotation.set(0,s===1?0:Math.PI,.32)
  }
 }
-export function outfit(hero,body,textures,hide){
+export function outfit(hero,body,textures,hide,weather){
  const skull=hero.mouth.node
  for(const mesh of skull.children)mesh.visible=false
  hero.turn.visible=false
- const fit=maskAndHair(skull,textures)
+ const fit=hood(skull,textures,hide,weather)
  const spine=atBone(hero,'Spine'),hair=braid(spine)
- sleeves(body,hide);cape(spine,hide);harness(spine);craneBadge(hero)
- return (g,dt,quiet)=>{fit(g.world);hair(g,dt,quiet)}
+ sleeves(body,hide,weather);cape(spine,hide,weather);harness(spine);craneBadge(hero)
+ return (g,dt,quiet,range)=>{fit(g.world,range<6.8);hair(g,dt,quiet)}
 }

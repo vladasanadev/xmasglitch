@@ -135,6 +135,10 @@ const integrate='#define AIR_BOUNDARY 1\n'+volumeGLSL+rotorMask+`
    float sky=smoothstep(.043,.74,sampleLight.a);
    float haze=(.11+.486*roll)*(.194+.781*sky);
    float ground=bank*roll*roll*(.41+.59*sky);
+   // Wind carries suspended droplets off the bay. Sample along the
+   // camera ray so the bank rolls around railings instead of over Mei.
+   float sea=blend*smoothstep(-12.,23.,p.z)*smoothstep(3.1,12.,t);
+   float saline=sea*exp(-abs(h-1.13)*.45)*(.28+.72*roll);
    float heat=.0;
    if(p.z>-24.&&p.z<23.&&h<3.8){
     vec2 nearSteam=vec2(abs(p.x)-5.843-.498*h-.39*sin(time*.61+p.z),p.z-3.79);
@@ -146,6 +150,8 @@ const integrate='#define AIR_BOUNDARY 1\n'+volumeGLSL+rotorMask+`
    vec3 local=sampleLight.rgb*vec3(.171,.155,.124);
    vec3 bounce=local*.41+skyGlow*.31;
    vec3 silver=skyGlow*(.023*haze+.051*ground)+bounce*(.014*haze+.093*ground);
+   silver+=vec3(.55,.215,.093)*saline*.024;
+   optical+=weight*.018*saline;
    silver+=moonColour*sun*(.947*haze+.71*ground);
    silver+=mix(vec3(.349,.341,.242),vec3(.281,.404,.496),blend)*heat*.247;
    if(p.z>26.2&&p.z<46.8&&p.y<.31){

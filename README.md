@@ -6,7 +6,7 @@
 
 Shenzhen Bay, Christmas Eve, 23:59. The last train took Mei’s sister Yun out of the city’s memory. When a disconnected phone rings with Yun’s secret knock, Mei has one minute that keeps repeating.
 
-Answer the red phone near the tree. Use the watch to see who is sitting on the empty bench. From there you can visit the clock shop and the post office in either order, cross the rooftops and catch the train. Three folded cranes mark letters that can change the ending.
+Answer the red phone near the tree. Use the watch to see who is sitting on the empty bench. From there you can visit the clock shop and the post office in either order, cross the rooftops and catch the train. The full story has five chapters, three endings and a playable epilogue. Three folded cranes mark optional letters that can change the ending. Find them before you board the Night Express.
 
 ## Controls
 
@@ -20,6 +20,7 @@ Answer the red phone near the tree. Use the watch to see who is sitting on the e
 | Pick a reply | 1, 2 or 3 |
 | Shift between worlds | E |
 | Call the guiding bird / open journal | Q / J |
+| Toggle Story assist | B |
 | Photo mode / pause / sound | P / Esc / M |
 
 The game also supports a standard gamepad and touch controls. Story assist, graphics, audio, text size and reduced motion are under Settings. Checkpoints and discovered endings are stored locally in your browser when available.

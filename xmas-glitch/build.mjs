@@ -2,6 +2,7 @@
 // streams its assets. The optional standalone edition carries them as
 // base64 and creates local blob URLs only when the scene requests them.
 import {build} from 'vite'
+import {createHash} from 'node:crypto'
 import {fileURLToPath} from 'node:url'
 import {basename,dirname,join,extname} from 'node:path'
 import {readFile,writeFile,mkdir,readdir} from 'node:fs/promises'
@@ -25,12 +26,23 @@ if(!script||!styles||list.filter(f=>f.type==='chunk').length!==1)throw Error('Ex
 const sheet=text(styles.source)
 const cssFiles=/url\(["']?\.\.\/(type|shenzhen)\/([\w.-]+)["']?\)/g
 const tagAssets=/(href|src)="\.\/(mark.svg|shenzhen\/cover.webp)"/g
+// Keep returning players on the same code, stylesheet and cover pair.
+const version=bytes=>createHash('sha256').update(bytes).digest('hex').slice(0,12)
+const posters={}
+for(const path of ['shenzhen/cover.webp','shenzhen/blackout.webp']){
+ posters[path]=version(await readFile(join(media,path)))
+}
+const webSheet=sheet.replace(cssFiles,(_,dir,file)=>{
+ const path=dir+'/'+file
+ return 'url(../'+name+'/public/'+path+(posters[path]?'?v='+posters[path]:'')+')'
+})
 const web=document.replace('<html lang="en">','<html lang="en" data-files="'+target+'">')
- .replace(tagAssets,(_,attr,asset)=>attr+'="'+target+asset+'"')
- .replace('./'+styles.fileName,'./dist/shenzhen.css')
+ .replace(tagAssets,(_,attr,asset)=>attr+'="'+target+asset+(posters[asset]?'?v='+posters[asset]:'')+'"')
+ .replace('./'+styles.fileName,'./dist/shenzhen.css?v='+version(webSheet))
+ .replace('./'+script.fileName,'./dist/shenzhen.js?v='+version(script.code))
 await mkdir(join(root,'dist'),{recursive:true})
 await writeFile(join(root,'dist/shenzhen.js'),script.code)
-await writeFile(join(root,'dist/shenzhen.css'),sheet.replace(cssFiles,(_,dir,file)=>'url(../'+name+'/public/'+dir+'/'+file+')'))
+await writeFile(join(root,'dist/shenzhen.css'),webSheet)
 await writeFile(join(root,'index.html'),web)
 console.log('Pages entry',join(root,'index.html'))
 

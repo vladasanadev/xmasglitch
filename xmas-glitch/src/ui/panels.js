@@ -40,10 +40,10 @@ function guide(d){
  ]:d==='pad'?[
   ['Move / look','Left / right stick'],['Talk / investigate','X'],['Change reality','Y or RB'],['Run / jump / slide','RT / A / B'],['Call the wren','LB'],['Journal / pause','View / Menu'],['Photo mode','Right stick press'],['Confirm / back','A / B']
  ]:[
-  ['Move','W A S D'],['Look','Drag the mouse or arrows'],['Talk / examine / advance','F'],['Choose a reply','1–3 or arrows and Enter'],['Change reality','E'],['Run / walk slowly','Shift / Alt'],['Jump / slide','Space / C'],['Call the wren / journal','Q / J'],['Face forward / zoom','R / Scroll'],['Photo / pause','P / Esc']
+  ['Move','W A S D'],['Look','Drag the mouse or arrows'],['Talk / examine / advance','F'],['Choose a reply','1–3 or arrows and Enter'],['Change reality','E'],['Run / walk slowly','Shift / Alt'],['Jump / slide','Space / C'],['Call the wren / journal','Q / J'],['Story assist','B'],['Face forward / zoom','R / Scroll'],['Photo / pause','P / Esc']
  ]
  return '<p>Shenzhen, Christmas Eve. Your sister Yun disappeared on the last train. At 23:59, a disconnected phone starts ringing. Answer it, then use your watch to cross between realities.</p>'+copy.map(v=>row(...v)).join('')+
-  note('The brass wren flies ahead and waits where you need to shift. Your progress saves in this browser.')+footer()
+  note('Five chapters, three possible endings. The brass wren shows where to shift. Checkpoints save in this browser.')+footer()
 }
 const clues=(g,list)=>list.filter(([id])=>g.flags[id]).map(([,title,line])=>'<details><summary>'+title+'</summary><p>'+line+'</p></details>').join('')
 function journal(g){
@@ -53,7 +53,10 @@ function journal(g){
  if(f.rook&&!f.stamp)content+=heading('Rook’s key')+'<p>The shutter opens in Glitch. The key works in Christmas.</p>'
  if(f.call)content+=heading('Source fragments &nbsp; '+g.fragments+' / 5')+clues(g,fragments)
  content+=heading('Lost letters &nbsp; '+g.letters+' / 3')+clues(g,letters)
- if(g.letters<3)content+='<p>Look for paper cranes above the cases. '+(f.river?'':'Quay. ')+(f.court?'':'Toy courtyard. ')+(f.yard?'':'Luggage yard in Glitch. ')+(f.gate?'':'Check before you board the train.')+'</p>'
+ if(g.letters<3){
+  if(g.aboard||f.ticket||g.ending)content+=note('Carry all three letters onto the Night Express to unlock another ending.')
+  else content+='<p>Look for paper cranes above the cases. '+(f.river?'':'Quay. ')+(f.court?'':'Toy courtyard. ')+(f.yard?'':'Luggage yard in Glitch. ')+'Find all three before boarding to unlock another ending.</p>'
+ }
  if(f.river&&!f.ferryman)content+=heading('The night ferry')+'<p>The steps by the river lead to the Starling. Her bell still works.</p>'
  if(f.ferryman)content+=heading('The night ferry')+'<details><summary>The ferryman’s reply</summary><p>Ma, I learned to stop. There’s a mark on the ice right outside our kitchen window. Leave the lamp on tonight. I’ve got one more crossing to make.</p></details>'
  if(f.recording)content+=heading('The last post')+'<details><summary>Yun’s recording</summary><p>'+RECORD+'</p>'+button('record','Play recording')+'</details>'

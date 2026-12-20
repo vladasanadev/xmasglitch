@@ -1,4 +1,4 @@
-import {tailoring,hideDetail,nap} from './damp.js'
+import {snowPrint,tailoring,hideDetail,nap} from './damp.js'
 
 // Fibres and leather share the original skin and normal maps. Work in bind
 // space so fabric texture does not float when she turns or raises a hand.
@@ -12,7 +12,7 @@ export function detailedSkin(node,surfaces,water){
    shader.uniforms.leatherBase={value:surfaces.albedo};shader.uniforms.leatherNormal={value:surfaces.normal}
    shader.vertexShader='attribute float zone,arms;varying vec3 vBindPosition;varying float vZone,vExposed;\n'+shader.vertexShader.replace('#include <begin_vertex>',
     '#include <begin_vertex>\n vBindPosition=position;vZone=zone;vExposed=arms;')
-   shader.fragmentShader=tailoring+`varying vec3 vBindPosition;varying float vZone,vExposed;
+   shader.fragmentShader=snowPrint+tailoring+`varying vec3 vBindPosition;varying float vZone,vExposed;
      uniform highp sampler2DArray leatherBase,leatherNormal;
      float channel(float dist,float width){
       float aa=clamp(fwidth(dist),.00026,.0048);
@@ -93,11 +93,13 @@ export function detailedSkin(node,surfaces,water){
       // A knitted neck guard and dark cuffs continue below the insulated shells.
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.014,.011,.012)*(.82+fibre*.36),skinZone);
       float upperWear=smoothstep(.968,1.081,p.y)*(1.-hair);
-      vec3 dyed=vec3(.024,.016,.014)+vec3(.215,.173,.146)*dot(diffuseColor.rgb,vec3(.25,.55,.2));
+      vec3 dyed=vec3(.054,.007,.007)+vec3(.539,.101,.085)*dot(diffuseColor.rgb,vec3(.25,.55,.2));
       dyed*=.8+.34*print+.062*fibre;
       diffuseColor.rgb=mix(diffuseColor.rgb,dyed,upperWear);
       skinZone=0.;
-      ${hideDetail}`)
+      ${hideDetail}
+      float ice=crystals(uvw,deposition.x,0.)*upperWear*(1.-skinBridge);
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.76,.81,.85),ice);`)
     .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
       roughnessFactor=mix(roughnessFactor,.491,hair);
       roughnessFactor=mix(roughnessFactor,.948,fleece);

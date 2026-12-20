@@ -5,6 +5,9 @@
 #cover{background:#040b10;overflow:hidden}
 .poster{background:url(/shenzhen/cover.webp) 66% 50% / cover no-repeat}
 .after{background-image:url(/shenzhen/blackout.webp);opacity:0;transition:opacity .5s cubic-bezier(.17,.81,.45,1)}
+/* Backlight the bay without fogging the black visor or title. */
+.after{filter:hue-rotate(9deg) saturate(.92) brightness(1.09)}
+.after::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 39% 29% at 49% 55%,#ff98326b,transparent),linear-gradient(0deg,transparent 13%,#ff75230e 54%,transparent 90%);mix-blend-mode:screen}
 [data-world="1"] .after{opacity:1}
 .veil{background:linear-gradient(90deg,#0209115e,#020d1529 27%,transparent 54%),linear-gradient(0deg,#01080eb3 0,transparent 22%)}
 #flurry{width:100%;height:100%}

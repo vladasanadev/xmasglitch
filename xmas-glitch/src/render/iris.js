@@ -19,7 +19,7 @@ const prepare=atmosphere=>`
  uniform float focus,weight;
  uniform vec2 lens;
  uniform mat3 worldRay;
- uniform vec3 mist;
+ uniform vec3 mist,eyeOrigin;
  const vec3 coeff=vec3(.226,.678,.096);
  ${atmosphere}
  void main(){
@@ -87,7 +87,7 @@ export class Iris{
   this.out=target()
   this.reduce=pass('Focus separation',prepare(atmosphere),{
    source:u.source,depth:u.depth,pixel:u.pixel,frustum:u.frustum,focus:u.focus,
-   weight:u.weight,worldRay:u.worldRay,lens:u.lens,mist:u.mist,
+   weight:u.weight,worldRay:u.worldRay,lens:u.lens,mist:u.mist,eyeOrigin:u.eyeOrigin,
    airScale:u.airScale,airStep:u.airStep,airTex:u.airTex
   })
   this.integrate=pass('Iris',gather,{field:{value:this.field.texture},stepSize:{value:new T.Vector2()},radius:u.disc,aspect:u.aspect})

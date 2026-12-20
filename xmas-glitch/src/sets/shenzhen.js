@@ -91,8 +91,8 @@ function buildSkyline(city){
     vec3 haze=vec3(.018,.084,.109)*(.78+.22*sin(6.*tex.y+trim));
     if(fault>.5){
      base=dot(base,vec3(.22,.59,.19))*vec3(.72,.25,.08)+line*vec3(.98,.33,.058)*(.43+.36*sin(clock+trim));
-     haze=vec3(.323,.106,.041)*(.23+1.23*exp(-max(.0,world.y)*.081));
-     fog*=.641;
+     haze=vec3(.422,.148,.059)*(.32+1.04*exp(-max(.0,world.y)*.052));
+     fog*=.794;
     }
     gl_FragColor=vec4(mix(base,haze,fog),1.);
    }`

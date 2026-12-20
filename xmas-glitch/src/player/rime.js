@@ -26,15 +26,14 @@ export function settle(exposure,g,dt){
  exposure.w=damp(exposure.w,!roof&&wet?1.:0.,1.034,dt)
 }
 
-// Look straight down onto the same lifted fibres that render in a close
-// shot. A crystal inherits the joints of the outermost fibre in its cell.
-// Indexing a few thousand cells avoids casting individual rays at the hair.
-function crown(mesh,hair,rng){
+// Take the highest surface sample in each cell above the hood and shoulders.
+// The flakes share their parent panel’s motion and its weather state.
+function crown(mesh,hood,rng){
  const g=mesh.geometry,{position:p}=g.attributes
- const samples=new Map(),step=hair?.00343:.00419
+ const samples=new Map(),step=hood?.00343:.00419
  for(let i=0;i<p.count;i++){
   const x=p.getX(i),y=p.getY(i),z=p.getZ(i)
-  if(y<(hair?1.682:1.414))continue
+  if(y<(hood?1.682:1.414))continue
   const cell=Math.round(x/step)+256*Math.round(z/step)
   const old=samples.get(cell)
   if(old==null||p.getY(old)<y)samples.set(cell,i)
@@ -42,35 +41,35 @@ function crown(mesh,hair,rng){
  const chosen=[]
  for(const [cell,i] of samples){
   const y=p.getY(i),x=p.getX(i),z=p.getZ(i)
-  if(!hair&&Math.hypot(x,z)<.079)continue
-  if(hair&&z>.073&&y<1.713)continue
+  if(!hood&&Math.hypot(x,z)<.079)continue
+  if(hood&&z>.073&&y<1.713)continue
   let cover=0
   for(const d of [-256,-1,1,256]){
    const adjacent=samples.get(cell+d)
    if(adjacent!=null&&p.getY(adjacent)>y+.0043)cover++
   }
   const patch=.43+.331*Math.cos(107*x+47*z)+.187*Math.sin(153*z-61*x)
-  const retain=(hair?.101:.119)*(.628+.726*patch)/(1+cover*.431)
+  const retain=(hood?.149:.19)*(.628+.726*patch)/(1+cover*.431)
   if(rng()<retain)chosen.push(i)
  }
  return chosen
 }
 const facets=new T.IcosahedronGeometry(1)
-function deposit(src,hair,shader,seed){
+function deposit(src,hood,shader,seed){
  const p=src.geometry.attributes.position,rng=random(seed)
  const n=new T.Vector3(),axis=new T.Vector3(),origin=new T.Vector3(),rot=new T.Quaternion()
  const colour=[],position=[],offset=[],normal=[],fill=[],ids=[],weights=[]
  const {skinIndex,skinWeight}=src.geometry.attributes
- const splinters=crown(src,hair,rng)
+ const splinters=crown(src,hood,rng)
  for(const a of splinters){
-  const size=(.000623+.001361*rng()**2)*(hair?1.274:1.177)
+  const size=(.00091+.00199*rng()**2)*(hood?1.274:1.177)
   const height=rng()*.961+.043
   const count=rng()<.83?1:2
   const intensity=.597+rng()*.453
   for(let j=0;j<count;j++){
    const radius=j===0?size:size*.731
    origin.fromBufferAttribute(p,a)
-   origin.y+=hair?.001647:.000224
+   origin.y+=hood?.001647:.000224
    if(j){
     const angle=rng()*TAU
     origin.x+=Math.cos(angle)*size
@@ -115,7 +114,7 @@ function deposit(src,hair,shader,seed){
 
 export class Rime{
  constructor(){
-  this.exposure=new T.Vector4(.381,.098,0,0)
+  this.exposure=new T.Vector4(.618,.098,0,0)
   this.binding={value:this.exposure}
  }
  anchor(root){
@@ -131,7 +130,7 @@ export class Rime{
     `outgoingLight+=diffuseColor.rgb*(.071+.221*pow(1.-max(.0,dot(normalize(vViewPosition),normal)),3.));
      #include <opaque_fragment>`)
   }
-  this.flakes=['Storm leather · shoulder mantle','Auburn hairline'].map((name,i)=>{
+  this.flakes=['Storm leather · shoulder mantle','Storm hood'].map((name,i)=>{
    const m=root.getObjectByName(name)
    return deposit(m,i===1,material,8473+i*59)
   })

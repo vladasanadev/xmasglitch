@@ -56,63 +56,16 @@ function groom(parent,label,wind=null){
  return {lock,finish}
 }
 
-export function crown(group,surface,part){
- const rand=random(705119),hair=groom(group,'Mei · swept copper hair')
- const base=new T.MeshStandardMaterial({roughness:.51,color:0x591408,side:T.DoubleSide})
- function scalp(angle,u,lift=0){
-  const front=Math.cos(angle),s=Math.sin(angle)
-  const t=(2.59-1.574*smooth((front+.64)/1.53))*u
-  const y=1623+132*Math.cos(t),r=Math.sin(t)
-  const spread=1+.016*Math.cos(16*angle+u*5)+.018*Math.sin(9*angle-u*8)
-  return v((102+lift)*r*s*spread,y+lift*Math.cos(t),-14+(117+lift)*r*front*spread-13*smooth((u-.63)/.37))
- }
- part(group.parent,'Auburn hairline',surface(88,32,scalp).scale(.001,.001,.001),base)
- for(let j=0;j<188;j++){
-  const a=j/188*TAU,drift=.074+rand()*.164,start=rand(),tuft=j%11===0
-  hair.lock(t=>{
-   const u=.045+t*(.956+.026*start),f=Math.sin(pi*t)
-   return scalp(a+drift*Math.sin(t*3.75)+.123*(1-t)+.29*Math.sin(pi*t)*Math.sin(a+.5)+.109*Math.sin(t*5.21)*Math.sin(a*4),u,(tuft?3.47:3)+(.4+5*start)*f)
-  },t=>(tuft?2.47:1.17)*(.38+.71*Math.sin(pi*t))*(1-.975*smooth((t-.89)/.11)),tones[tuft?2:1+Math.floor(rand()*4.38)],20,tuft?6:3)
- }
- // A low coil of separate locks threaded through a metal comb.
- const bun=part(group,'Coiled knot',new T.SphereGeometry(1,32,21),base)
- bun.position.set(0,1782,-50);bun.scale.set(52,41,54)
- for(let i=0;i<94;i++){
-  const a=TAU*i/94,r=47+rand()*11,lift=rand()*7
-  hair.lock(t=>{
-   const arc=pi*t,y=1744+Math.sin(arc*.63)*70,turn=a+.91*t
-   const d=20*(1-t)+r*Math.sin(arc)**.86*.8
-   return v(d*Math.cos(turn),y+lift*t,-49+d*Math.sin(turn)-10*t)
-  },t=>(i%6===0?6.2:1.05)*(.23+.77*Math.sin(t*pi)),tones[i%6===0?2:1+Math.floor(rand()*5)],14,i%6===0?6:3)
- }
- const brass=gold()
- for(const [y,r,h] of [[1751,48,17],[1758,50,3],[1744,50,3]]){
-  const band=part(group,'Engraved hair cuff',new T.CylinderGeometry(r,r+.6,h,36),brass)
-  band.position.set(0,y,-49);band.rotation.x=.117
- }
- // Several longer locks define the temples. Flyaways have asymmetric lengths.
- for(const s of [-1,1])for(let i=0;i<42;i++){
-  const k=rand(),sweep=rand()*14,drift=rand()*16
-  const path=curve([[s*(4+drift),1709+7*k,82],[s*(47+drift),1716+11*k,83-sweep],[s*(79+sweep),1679+k*17,47+drift],[s*(97+sweep),1632+14*k,14+drift],[s*(90+drift),1568+54*rand(),37+sweep],[s*(89+rand()*33),1504+68*k,21+rand()*61]])
-  hair.lock(t=>path.getPoint(t),t=>(i%9===1?4.7:.38+1.19*k)*(.24+Math.sin(pi*t)**.72)*(1-.97*t*t),tones[i%9===1?2:1+i%5],23,i%9===1?6:3)
- }
- for(let j=0;j<77;j++){
-  const b=rand()*TAU,extent=rand()*.45+.52,offset=rand()*17
-  hair.lock(t=>scalp(b+.29*Math.sin(4*t+offset),t*extent+.06,7+offset*Math.sin(pi*t)),t=>.43*(1-t*t),tones[3+j%4],14,3)
- }
- hair.finish()
-}
-
 export function braid(spine){
  const node=new T.Group();node.scale.setScalar(.001);spine.add(node)
  const wind={value:v()},rand=random(548771),hair=groom(node,'Mei · woven three-strand braid',wind)
- const path=curve([[-3,1607,-88],[18,1556,-122],[65,1514,-142],[107,1462,-179],[133,1402,-211],[146,1330,-207],[139,1260,-186]])
+ const path=curve([[86,1552,64],[134,1534,41],[164,1508,-23],[164,1471,-117],[138,1411,-205],[117,1338,-208],[103,1264,-177]])
  // A three-strand plait crosses in a figure eight. The front and rear
  // branches alternate at each crossing and gradually close into the cuff.
  function point(t,j){
   const q=path.getPointAt(t),tangent=path.getTangentAt(t)
   const across=v().crossVectors(tangent,v(0,0,1)).normalize(),depth=v().crossVectors(across,tangent)
-  const a=TAU*(2.57*t+.042*Math.sin(pi*t*2)+j/3)
+  const a=TAU*(3.07*t+.042*Math.sin(pi*t*2)+j/3)
   const r=(20.7-6.3*t)*(1-.77*smooth((t-.903)/.097))
   return q.addScaledVector(across,r*Math.sin(a)).addScaledVector(depth,.723*r*Math.sin(a*2))
  }

@@ -187,7 +187,7 @@ export class Interface{
   const guide=g.help>0||g.assist
   write('location',district(g))
   write('task',o.title)
-  write('detail',guide||o.secondary||g.idle>9||g.z< -26&&!g.ending?o.detail:'')
+  write('detail',guide||o.secondary||site?.id==='gate'||g.idle>9||g.z< -26&&!g.ending?o.detail:'')
   const change=g.z<26.3&&g.flags.call&&!g.flags.nell&&!g.world&&!g.ending&&!g.rewind
   markup('world',g.ending?'Christmas':phaseName[g.world]+' '+this.key('E')+'Shift')
   byId('world').setAttribute('aria-label',g.ending?'Christmas':'In '+phaseName[g.world]+'. Shift into '+phaseName[1-g.world])

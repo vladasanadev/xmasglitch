@@ -1,3 +1,32 @@
+// Soft broken flecks, evaluated in the unanimated pattern. The lower
+// layer stays trapped in the nap after the crystals on top have melted.
+export const snowPrint=`
+ vec3 frostHash(vec2 id){
+  vec3 q=fract(id.xyx*vec3(.1031,.1109,.1377));
+  q+=dot(q,q.yzx+31.57);
+  return fract((q.xxy+q.yzz)*q.zyx);
+ }
+ float frostCell(vec2 p,float amount,float width){
+  vec3 seed=frostHash(floor(p));
+  vec2 local=fract(p)-(.22+.56*seed.xy);
+  local.y*=.86+.56*seed.y;
+  float radius=.046+.137*seed.x*seed.x;
+  float px=clamp(width*.46,.012,.54);
+  float d=length(local)+.021*sin(61.*local.y+4.*seed.z)*cos(49.*local.x);
+  float visibility=1.-smoothstep(.16,.64,width);
+  float falloff=1.-smoothstep(max(.0,radius-px),radius+px,d);
+  return visibility*falloff*smoothstep(seed.z-.065,seed.z+.075,amount);
+ }
+ float crystals(vec2 p,float dry,float up){
+  float clump=.5+.28*cos(81.*p.x-54.*p.y)+.22*sin(134.*p.y+117.*p.x);
+  float density=(.111+dry*(.25+.32*up))*(.45+clump);
+  float px=max(length(dFdx(p)),length(dFdy(p)));
+  float big=frostCell(p*38.,density,38.*px);
+  float fine=frostCell(p.yx*93.+vec2(13.7,5.3),density+.164,93.*px);
+  return clamp(.88*big+.58*fine,0.,.94);
+ }
+`
+
 // Moisture is measured in the garment's bind coordinates. Beads remain
 // attached during a shoulder roll. Narrow trickles join the large ones as
 // water runs down, leaving a film that dries more slowly than open skin.

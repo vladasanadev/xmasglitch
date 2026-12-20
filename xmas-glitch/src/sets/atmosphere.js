@@ -93,7 +93,18 @@ export function sky(city){
    float dSun=length((uv-centre)*vec2(3.,1.));
    float occult=(1.-smoothstep(.072,.086,dSun))*uRealm;
    waterline*=1.-.821*occult;
-   waterline+=uRealm*vec3(2.2,1.09,.24)*exp(-abs(dSun-.089)*337.);
+   waterline+=uRealm*vec3(1.69,.73,.154)*exp(-abs(dSun-.089)*322.);
+   // The coast plate lives at infinity. Give it a separate low bank so
+   // the skyline sinks into the same mist as the physical pier.
+   if(uRealm>.5){
+    float rim=exp(-abs(dSun-.092)*39.);
+    float marine=exp(-pow(abs(py-.049)*5.65,1.52));
+    float eddy=.74+.25*cirrus+.16*chaos;
+    float body=1.-smoothstep(.06,.353,abs(py-.12));
+    float haze=clamp((.305*marine+.062*body)*eddy,0.,.515);
+    waterline=mix(waterline*vec3(.879,.856,.904),vec3(.52,.189,.074),haze);
+    waterline+=vec3(.119,.044,.014)*rim;
+   }
    float upper=smoothstep(.579,.87,py);
    float drift=.921+.12*cirrus;
    vec3 plate=waterline*mix(1.08,1.23,uRealm)*drift+vec3(.003,.008,.009);
