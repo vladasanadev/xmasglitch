@@ -9,3 +9,6 @@ test-results/
 /overviews/
 /play/Christmas-404.html
 /assets/art/
+
+# Local single-file export of the full 3D game
+/play/Xmas-Glitch-3D.html

@@ -1,0 +1,61 @@
+// Production smoke check. Read only player-visible state.
+// No debug hooks are present in an optimized bundle.
+import assert from 'node:assert/strict'
+import {test,begin} from './browser.mjs'
+const touch=!!process.env.TOUCH,prefix=process.env.PREFIX||'release-'
+await test(async(p,save)=>{
+ const shot=id=>save(prefix+id)
+ const text=k=>p.locator(k).textContent({timeout:4000})
+ const visible=(key,timeout=38000)=>p.locator(key).first().waitFor({state:'visible',timeout})
+ const press=key=>p.keyboard.press(key)
+ const choose=key=>p.locator('button[data-command="'+key+'"]:visible').first().click()
+ await visible('#start',88000)
+ const ready=await p.evaluate(()=>[location.host,performance.now()/1000,document.querySelector('script[type=module]').src,!!window.review])
+ console.log('Loaded',ready)
+ assert.equal(ready[3],false)
+ for(const path of ['/objects/alps.vol','/cast/fingers.bin']){
+  assert.ok(await p.evaluate(p=>performance.getEntriesByType('resource').some(e=>new URL(e.name).pathname===p),path),path)
+ }
+ assert.equal(await text('#start'),'Begin story')
+ await p.waitForTimeout(1210)
+ await shot('title')
+ await begin(p)
+ await p.waitForTimeout(1480)
+ await shot('square')
+ if(touch){
+  await p.locator('button[data-press="shift"]').tap()
+  await visible('body[data-world="1"]',4500)
+  await p.waitForTimeout(1360)
+  await shot('glitch')
+  await choose('back')
+  await choose('journal')
+  await shot('journal')
+  return
+ }
+ await p.keyboard.down('KeyW');await p.keyboard.down('KeyD')
+ await p.waitForTimeout(1060);await p.keyboard.up('KeyD')
+ await visible('#prompt',7200)
+ await p.keyboard.up('KeyW')
+ await p.waitForTimeout(250)
+ assert.match(await text('#prompt'),/telephone/i)
+ await press('f');await visible('#dialogue')
+ await p.waitForTimeout(808);await shot('call')
+ for(let i=0;i<5;i++)await press('f')
+ await visible('#hud')
+ assert.match(await text('#meter'),/1 \/ 5/)
+ await press('e')
+ await visible('body[data-world="1"]',3700)
+ await p.waitForTimeout(1100)
+ await shot('glitch')
+ await press('j');await visible('#panel')
+ await shot('journal')
+ await press('Escape');await press('p')
+ await visible('#panel');await press('h')
+ await p.waitForTimeout(250);await shot('camera')
+ await press('Escape')
+ await p.reload();await visible('#start',58000)
+ assert.equal(await text('#start'),'Continue')
+ await begin(p);await visible('#task')
+ assert.match(await text('#meter'),/1 \/ 5/)
+ console.log('Save retained',await text('#task'),await text('#meter'))
+},{touch,build:true,width:Number(process.env.WIDTH||1440),height:Number(process.env.HEIGHT||810)})

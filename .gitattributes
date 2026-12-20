@@ -4,3 +4,10 @@
 *.jpg binary
 dist/game.js -diff
 play/Xmas-Glitch.html -diff
+
+*.glb binary
+*.vol binary
+*.bin binary
+*.mp3 binary
+dist/shenzhen.js -diff
+dist/shenzhen.css -diff

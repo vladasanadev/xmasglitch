@@ -1,215 +1,119 @@
-<!doctype html>
-<html lang="en">
+<!DOCTYPE html>
+<html lang="en" data-files="./xmas-glitch/public/">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-  <meta name="theme-color" content="#091417">
-  <title>XMAS GLITCH — Shenzhen Bay</title>
-  <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
-  <link rel="stylesheet" href="style.css">
-  <script defer src="dist/game.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#040811">
+<title>XMAS GLITCH — Shenzhen Bay</title>
+<meta name="description" content="One minute to midnight. Two versions of Shenzhen. Cross between them to find your sister on the last train. A 3D Christmas mystery.">
+<link rel="icon" href="./xmas-glitch/public/mark.svg">
+<link rel="preload" as="image" href="./xmas-glitch/public/shenzhen/cover.webp">
+  <script type="module" crossorigin src="./dist/shenzhen.js"></script>
+  <link rel="stylesheet" crossorigin href="./dist/shenzhen.css">
 </head>
-<body>
-  <svg aria-hidden="true" width="0" height="0" class="symbols" xmlns="http://www.w3.org/2000/svg">
-    <defs>
-      <symbol id="crane" viewBox="0 0 36 32">
-        <path d="M1 8L14 14L9 1L22 14L27 6L35 9L29 9L25 23L16 29L12 22Z" stroke="currentColor" stroke-linejoin="round" stroke-width="1.35" fill="none"/>
-        <path d="M1 8L12 22L14 14ZM9 1L16 29L22 14ZM22 14L25 23L29 9L27 6Z" fill="currentColor"/>
-      </symbol>
-      <symbol id="album" viewBox="0 0 24 24"><path d="M7 4H21V18H7ZM3 8V21H17M7 15L11 11L14 14L16.5 12L21 16"/><circle cx="16.5" cy="8.5" r="1.2"/></symbol>
-      <symbol id="sound-on" viewBox="0 0 24 24"><path d="M3 9H7L12 5V19L7 15H3Z"/><path d="M16 8.5Q19 12 16 15.5M19 5.5Q24.5 12 19 18.5"/></symbol>
-      <symbol id="sound-off" viewBox="0 0 24 24"><path d="M3 9H7L12 5V19L7 15H3Z"/><path d="M16 9L22 15M22 9L16 15"/></symbol>
-      <symbol id="pause" viewBox="0 0 24 24"><path d="M8.5 5.75v12.5M15.5 5.75v12.5" stroke-width="3.4" stroke-linecap="square"/></symbol>
-      <symbol id="arrows" viewBox="0 0 24 24"><path d="M4 9V4H9M15 4H20V9M9 20H4V15M20 15V20H15"/></symbol>
-      <symbol id="icon-close" viewBox="0 0 24 24"><path d="M5 5L19 19M19 5L5 19"/></symbol>
-      <symbol id="icon-restart" viewBox="0 0 24 24"><path d="M4 4v6h6M4.8 9a8 8 0 1 1-.1 6"/></symbol>
-      <symbol id="go" viewBox="0 0 24 24"><path d="M4 12H20M14 6L20 12L14 18"/></symbol>
-      <symbol id="rail" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="15" rx="3"/><path d="M8 18L5 22M16 18L19 22M5 12H19M9 15h.4M15 15h.4M8 6H16M12 6v6"/></symbol>
-      <symbol id="objective" viewBox="0 0 22 22"><path d="M1 11L11 1L21 11L11 21Z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M11 6L16 11L11 16L6 11Z" fill="currentColor"/></symbol>
-      <symbol id="worlds" viewBox="0 0 42 42">
-        <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.55">
-          <path d="M28 7A15.8 15.8 0 0 0 6.5 27.5M14 35A15.8 15.8 0 0 0 35.5 14M5 37L37 5"/>
-          <path d="M21 32L32 21M20 28L28 20M24 33L33 24" stroke-width="1.25"/>
-        </g>
-      </symbol>
-    </defs>
-  </svg>
-
-  <main id="game" aria-label="Xmas Glitch">
-    <canvas id="world" aria-label="Shenzhen Bay. Select a paper crane, or move with WASD and interact with E. Press Q to change realities."></canvas>
-    <div class="shade"></div>
-    <div id="interface">
-      <header class="brand">
-        <h1 aria-label="Xmas Glitch"><span aria-hidden="true">XMAS</span> <em aria-hidden="true" data-print="GLITCH">GLITCH</em></h1>
-      </header>
-      <button class="place" id="location" type="button" aria-label="Select chapter" title="Chapters (C)">
-        <span><b id="place-name">Shenzhen Bay</b><svg viewBox="0 0 12 7" width="10" height="6"><path d="m1 1 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></span>
-        <small id="date">24 DEC <i></i> 23:59</small>
-      </button>
-      <nav aria-label="Game options" class="toolbar">
-        <button type="button" id="memories" class="icon-button" title="Memories (R)" aria-label="View memories">
-          <svg class="line-icon"><use href="#album"/></svg><i hidden></i>
-        </button>
-        <button type="button" class="icon-button" id="audio" aria-label="Mute sound" title="Mute sound (M)">
-          <svg class="line-icon"><use href="#sound-on"/></svg>
-        </button>
-        <button type="button" class="icon-button" id="pause-button" aria-label="Pause game" title="Pause (Esc)">
-          <svg class="line-icon"><use href="#pause"/></svg>
-        </button>
-      </nav>
-
-      <section class="mission" aria-label="Current objective">
-        <div class="eyebrow"><i></i><span id="quest-label">Find Yun</span></div>
-        <h2><button id="task-text" title="Follow this objective">Find Yun’s paper cranes</button></h2>
-        <div id="task">
-          <div class="progress" aria-hidden="true"><i></i><i></i><i></i></div>
-          <strong id="count"><b>0</b><span>/</span><span id="goal-total">3</span></strong>
-        </div>
-      </section>
-      <div id="targets" aria-label="Quest objects"></div>
-      <button type="button" id="direction" hidden><svg class="line-icon"><use href="#go"/></svg><span></span></button>
-      <p id="voice" role="status" aria-live="polite"></p>
-      <div id="notice" role="status" aria-live="polite"></div>
-      <div id="ticket" role="status" hidden>
-        <div class="stock">
-          <div class="ticket-line"><svg class="line-icon"><use href="#rail"/></svg> Bay Line <b>单程票</b></div>
-          <strong>The Other Shore</strong>
-          <small>24 DEC &nbsp; 23:59 &nbsp; / &nbsp; ONE WAY</small>
-        </div>
-        <div class="stub"><small>PLAT.</small><strong>09</strong></div>
-      </div>
-      <button id="memory-toast" type="button" hidden>
-        <img id="memory-thumb" alt=""><span><small>Memory recovered</small><strong></strong></span>
-        <svg class="line-icon"><use href="#go"/></svg>
-      </button>
-      <button type="button" id="interact" hidden>
-        <kbd>E</kbd><span>Collect crane</span><svg class="line-icon"><use href="#go"/></svg>
-      </button>
-
-      <button type="button" id="shift" aria-label="Shift reality (Q)">
-        <span class="dial">
-          <svg class="dial-rings" viewBox="0 0 80 80" fill="none">
-            <circle cx="40" cy="40" r="36.5" stroke="currentColor" opacity=".22"/>
-            <circle cx="40" cy="40" r="30" stroke="currentColor" opacity=".3"/>
-            <circle cx="40" cy="40" r="33.3" stroke="currentColor" stroke-width="1.4" stroke-dasharray="1 4.23" opacity=".5"/>
-            <g class="orbit" stroke="currentColor" stroke-width="2.4">
-              <circle cx="40" cy="40" r="36.5" stroke-dasharray="78 36.67" transform="rotate(140 40 40)"/>
-              <circle cx="40" cy="40" r="36.5" stroke-dasharray="4 110.67" transform="rotate(88 40 40)"/>
+<body data-screen="loading" data-world="0">
+<canvas id="game" aria-label="XMAS GLITCH. A 3D mystery in two realities."></canvas>
+<div id="cover" aria-hidden="true">
+  <div class="poster"></div><div class="poster after"></div><div class="veil"></div>
+  <canvas id="flurry"></canvas>
+</div>
+<main id="screen">
+  <section id="loading" class="layer" hidden>
+    <div id="loadContent">
+      <span class="eyebrow">Shenzhen Bay &nbsp; / &nbsp; 23:59</span>
+      <h1>XMAS <b>GLITCH</b></h1>
+      <div class="track"><i id="loaded"></i></div>
+      <p id="status" role="status">Opening the city</p>
+      <button id="retry" hidden>Try again</button>
+    </div>
+  </section>
+  <section id="title" class="layer">
+    <div id="mast">
+      <div class="place"><svg viewBox="0 0 48 32" aria-hidden="true"><path fill="#ff5739" d="M0 9l21 7 12-15-3 15 15-6 3 3-5-.4-12 11-11 3-5 5 2-9z"/><path fill="#8a271e" d="M6 13l15 6-4 3zm15 13 8-10 2 7z"/><path fill="#ffb393" d="M21 16L33 1l-10 18 6-3-9 10z"/></svg><span lang="zh-Hans">深圳湾</span><i></i>Shenzhen Bay</div>
+      <h1 aria-label="XMAS GLITCH">
+        <svg id="wordmark" viewBox="0 0 549 379" role="img" aria-hidden="true" preserveAspectRatio="xMinYMid meet">
+          <defs>
+            <filter id="patina" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+              <feTurbulence type="fractalNoise" baseFrequency=".41 .58" numOctaves="3" seed="15" result="noise"/>
+              <feColorMatrix in="noise" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  2.32 0 0 0 0.30" result="scratch"/>
+              <feComposite in="SourceGraphic" in2="scratch" operator="in"/>
+            </filter>
+            <g id="letters" font-family="Anton, Impact, sans-serif" font-size="207" letter-spacing="-2.4">
+              <text x="9" y="178" textLength="464" lengthAdjust="spacingAndGlyphs" fill="#fff4dc">XMAS</text>
+              <text x="6" y="364" textLength="527" lengthAdjust="spacingAndGlyphs" fill="url(#verm)">GLITCH</text>
             </g>
-          </svg>
-          <svg class="layer-icon"><use href="#worlds"/></svg>
-        </span>
-        <span class="shift-copy">
-          <span class="phase"><span id="phase">Normal reality</span></span>
-          <span class="shift-title">Shift reality <kbd>Q</kbd></span>
-        </span>
-      </button>
-
-      <div class="hints">
-        <span class="look"><svg width="17" height="21" viewBox="0 0 20 26" stroke="currentColor" stroke-width="1.5" fill="none"><rect x="3" y="1" width="14" height="23" rx="7"/><path d="M10 6v5"/></svg>Drag to look</span>
-        <span class="movement"><span class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span>Move</span>
-        <button id="action-hint" type="button" aria-label="Interact (E)"><kbd>E</kbd>Interact</button>
-        <span class="touch-hint"><svg class="line-icon" viewBox="0 0 24 24"><path d="M9 11V6a1.7 1.7 0 0 1 3.4 0v5l5.8 1.5c2 1 1.5 4.2-.6 8H10L5.5 14a1.5 1.5 0 0 1 2.2-2L9 13zM5 8a6 6 0 1 1 11 0"/></svg>Tap to walk · Drag to look</span>
+            <linearGradient id="verm" x1="0" x2=".16" y1="0" y2="1"><stop stop-color="#ff6042"/><stop offset="1" stop-color="#ef311f"/></linearGradient>
+            <clipPath id="slices"><path d="M0 0H549V111H0ZM0 117H549V241H0ZM0 245H549V286H0ZM0 299H549V343H0ZM0 346H549V379H0Z"/></clipPath>
+            <clipPath id="torn"><path d="M0 111H549V117H0ZM0 241H549V245H0ZM0 343H549V346H0Z"/></clipPath>
+            <clipPath id="rip"><path d="M0 286H549V299H0Z"/></clipPath>
+          </defs>
+          <g filter="url(#patina)"><g clip-path="url(#slices)"><use href="#letters"/></g>
+            <g clip-path="url(#torn)"><use href="#letters" x="-8"/></g>
+            <g clip-path="url(#rip)"><use href="#letters" x="14"/></g>
+          </g>
+          <path fill="#ff5438" d="M422 243h124v1H422zM4 290h84v3H4zM511 309h32v2h-32zM0 344h100v1H0z"/>
+          <path fill="#ffecd8" d="M451 111h47v2h-47zM12 116h73v1H12z"/>
+        </svg>
+      </h1>
+      <nav id="mainChoices" aria-label="Main menu">
+        <button id="start" class="primary" data-command="play">Begin story</button>
+        <button id="restart" data-command="restart" hidden>New story</button>
+        <button data-command="how"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 9h.6m3.1 0h.6m3.1 0h.6m3.1 0h.6M6 12h.6m3.1 0h.6m3.1 0h.6m3.1 0h.6M8 15h8"/></svg>How to play</button>
+        <button data-command="settings"><svg viewBox="0 0 24 24"><path d="M3 7h9m5 0h4M3 17h4m5 0h9"/><circle cx="14.5" cy="7" r="2.6"/><circle cx="9.5" cy="17" r="2.6"/></svg>Settings</button>
+      </nav>
+      <div id="saveCard" hidden></div>
+    </div>
+    <div id="upper">
+      <button id="mute" data-command="mute" aria-label="Mute sound"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="waves" d="M15.7 8a6 6 0 010 8m3-11a10 10 0 010 14"/><path class="silent" d="M16 9.5l5 5m0-5l-5 5"/></svg></button>
+      <button id="full" data-command="full" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button>
+    </div>
+    <button id="preview" class="compact" data-command="shift" aria-label="Preview the other reality">Shift reality</button>
+    <time class="timestamp" datetime="12-24T23:59">24 DEC <i></i> 23:59</time>
+  </section>
+  <section id="hud" class="layer" hidden>
+    <div id="objective">
+      <div class="eyebrow" id="location"></div>
+      <div id="task" aria-live="polite"></div>
+      <div id="detail"></div>
+    </div>
+    <div id="phase">
+      <button id="world" class="keyAction" data-command="shift"></button>
+      <div id="meter"></div>
+      <div id="health"></div>
+      <div id="echoTime" hidden><i></i></div>
+    </div>
+    <div id="guide" hidden></div>
+    <div id="other" hidden></div>
+    <div id="danger" hidden></div>
+    <div id="hint"></div>
+    <div id="bottom">
+      <div id="toast" role="status"></div>
+      <button id="prompt" data-command="act" hidden></button>
+    </div>
+    <div id="quick"></div>
+    <div id="touch">
+      <div id="pad"><div id="thumb"></div></div>
+      <div id="actions">
+        <button data-press="sprint" id="sprint">Run</button>
+        <button data-press="slide">Slide</button>
+        <button data-press="jump">Jump</button>
+        <button data-press="shift">Shift</button>
       </div>
     </div>
-    <div id="travel" aria-hidden="true"><div><small></small><h2></h2></div></div>
-    <dialog id="routes" aria-labelledby="routes-title">
-      <div class="route-inner">
-        <div class="eyebrow"><svg class="line-icon"><use href="#rail"/></svg>Bay Line</div>
-        <h2 id="routes-title">Chapters</h2>
-        <button id="routes-close" type="button" class="close icon-button" aria-label="Close chapters"><svg class="line-icon"><use href="#icon-close"/></svg></button>
-        <div id="route-list"></div>
-      </div>
-    </dialog>
-    <dialog id="archive" aria-label="Memories of Shenzhen Bay">
-      <div class="archive-shell">
-        <img id="archive-haze" alt="" aria-hidden="true">
-        <img id="archive-photo" alt="">
-        <div class="archive-screen"></div>
-        <div class="archive-title"><svg class="line-icon"><use href="#album"/></svg>Memories <span id="photo-count"></span></div>
-        <button id="album-close" class="icon-button close" type="button" aria-label="Close memories"><svg class="line-icon"><use href="#icon-close"/></svg></button>
-        <div class="photo-caption" aria-live="polite"><small></small><h2></h2><p></p></div>
-        <div class="archive-nav">
-          <button id="album-prev" class="icon-button" type="button" aria-label="Previous memory"><svg class="line-icon"><use href="#go"/></svg></button>
-          <div id="frames"></div>
-          <button id="album-next" class="icon-button" type="button" aria-label="Next memory"><svg class="line-icon"><use href="#go"/></svg></button>
-        </div>
-      </div>
-    </dialog>
-    <dialog id="core" aria-labelledby="core-title" aria-describedby="core-hint">
-      <div class="panel">
-        <button class="icon-button close" id="leave-core" type="button" aria-label="Back to square" title="Back to square (Esc)"><svg class="line-icon"><use href="#icon-close"/></svg></button>
-        <div class="eyebrow"><svg><use href="#objective"/></svg>Tree relay</div>
-        <h2 id="core-title">Reopen the line</h2>
-        <p id="core-hint">Turn the dials to connect the paper crane to the star.</p>
-        <div class="board">
-          <svg viewBox="0 0 492 218" aria-hidden="true" class="wires">
-            <use href="#crane" x="1" y="88" width="42" height="42" class="source"/>
-            <g class="traces" fill="none" stroke-linecap="round" stroke-linejoin="round">
-              <path class="live" d="M45 109H60"/>
-              <path id="bridge-1" d="M106 63V30Q106 17 119 17H233Q246 17 246 30V63"/>
-              <path id="bridge-2" d="M246 155V188Q246 201 259 201H373Q386 201 386 188V155"/>
-              <path id="bridge-3" d="M432 109H447"/>
-            </g>
-            <path class="star" d="M470 90L476 102L489 104L479 114L482 127L470 121L458 127L461 114L451 104L464 102Z"/>
-          </svg>
-          <button type="button" class="rotor" style="--x:21.545%" aria-label="Turn dial 1">
-            <svg viewBox="-50 -50 100 100" aria-hidden="true">
-              <circle class="rim" r="46"/><circle class="ticks-inner" r="40"/>
-              <g class="conductor"><path d="M-46 0H-9Q0 0 0 -9V-46"/><circle cx="-46" r="4.1"/><circle cy="-46" r="4.1"/></g>
-            </svg>
-          </button>
-          <button type="button" class="rotor" style="--x:50%" aria-label="Turn dial 2">
-            <svg viewBox="-50 -50 100 100" aria-hidden="true">
-              <circle class="rim" r="46"/><circle class="ticks-inner" r="40"/>
-              <g class="conductor"><path d="M0 -46V46"/><circle cy="-46" r="4.1"/><circle cy="46" r="4.1"/></g>
-            </svg>
-          </button>
-          <button type="button" class="rotor" style="--x:78.455%" aria-label="Turn dial 3">
-            <svg viewBox="-50 -50 100 100" aria-hidden="true">
-              <circle class="rim" r="46"/><circle class="ticks-inner" r="40"/>
-              <g class="conductor"><path d="M0 46V9Q0 0 9 0H46"/><circle cy="46" r="4.1"/><circle cx="46" r="4.1"/></g>
-            </svg>
-          </button>
-        </div>
-        <div class="circuit-footer" id="rotate-hint">
-          <span class="rotate-desktop">Click a dial or press <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></span>
-          <span class="rotate-mobile">Tap a dial to turn it</span>
-        </div>
-        <div class="circuit-footer" id="connected" hidden>Line reopened</div>
-        <span class="sr-only" role="status" id="circuit-status"></span>
-      </div>
-    </dialog>
-
-    <dialog id="menu" aria-labelledby="menu-title">
-      <img id="homecoming" alt="Yun, wearing a folded crane behind her ear, holds Mei in the open train doorway." hidden>
-      <div class="panel">
-        <button type="button" class="icon-button close" id="close" title="Resume (Esc)" aria-label="Resume game"><svg class="line-icon"><use href="#icon-close"/></svg></button>
-        <svg class="menu-mark"><use href="#crane"/></svg>
-        <div class="eyebrow" id="menu-label">Shenzhen Bay</div>
-        <h2 id="menu-title">Game paused</h2>
-        <p id="summary">Find three paper cranes across both realities and bring them to the tree.</p>
-        <div id="guide">
-          <div><span>Move</span><span>WASD / Arrows / Click ground</span></div>
-          <div><span>Camera</span><span>Drag / J L · Scroll to zoom</span></div>
-          <div><span>Interact</span><span>E / Click an object</span></div>
-          <div><span>Shift reality</span><span>Q / Shift Reality</span></div>
-        </div>
-        <div id="score" hidden>
-          <div><small>Cranes</small><strong>3 / 3</strong></div>
-          <div><small>Time</small><strong id="clock"></strong></div>
-          <div><small>Shifts</small><strong id="shifts"></strong></div>
-        </div>
-        <div class="extra-actions"><button id="chapters-button" type="button"><svg class="line-icon"><use href="#rail"/></svg>Chapters</button><button id="album-menu" type="button"><svg class="line-icon"><use href="#album"/></svg>View memories</button></div>
-        <button id="resume" type="button" class="primary"><span>Resume game</span><svg class="line-icon"><use href="#go"/></svg></button>
-        <div class="secondary" id="menu-options">
-          <button type="button" id="restart"><svg class="line-icon"><use href="#icon-restart"/></svg>Restart quest</button>
-          <button type="button" id="fullscreen"><svg class="line-icon"><use href="#arrows"/></svg><span>Fullscreen</span></button>
-        </div>
-      </div>
-    </dialog>
-    <div id="loading"><svg class="menu-mark"><use href="#crane"/></svg><span>Entering Shenzhen Bay</span></div>
-    <noscript>This game needs JavaScript to run.</noscript>
-  </main>
+  </section>
+  <section id="dialogue" class="layer" hidden>
+    <div id="speech" aria-live="polite">
+      <div id="speaker" class="eyebrow"></div>
+      <p id="line"></p>
+      <div id="answers"></div>
+    </div>
+  </section>
+  <section id="overlay" class="layer" hidden>
+    <div id="panel" role="dialog" aria-modal="true" aria-labelledby="panelTitle"></div>
+  </section>
+  <div id="quickSave" role="status"></div>
+  <div id="curtain"></div>
+</main>
+<noscript>Enable JavaScript to play XMAS GLITCH.</noscript>
 </body>
 </html>

@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#040811">
+<title>XMAS GLITCH — Shenzhen Bay</title>
+<meta name="description" content="One minute to midnight. Two versions of Shenzhen. Cross between them to find your sister on the last train. A 3D Christmas mystery.">
+<link rel="icon" href="/mark.svg">
+<link rel="preload" as="image" href="/shenzhen/cover.webp">
+<link rel="stylesheet" href="/src/style.css">
+<link rel="stylesheet" href="/src/cover.css">
+</head>
+<body data-screen="loading" data-world="0">
+<canvas id="game" aria-label="XMAS GLITCH. A 3D mystery in two realities."></canvas>
+<div id="cover" aria-hidden="true">
+  <div class="poster"></div><div class="poster after"></div><div class="veil"></div>
+  <canvas id="flurry"></canvas>
+</div>
+<main id="screen">
+  <section id="loading" class="layer" hidden>
+    <div id="loadContent">
+      <span class="eyebrow">Shenzhen Bay &nbsp; / &nbsp; 23:59</span>
+      <h1>XMAS <b>GLITCH</b></h1>
+      <div class="track"><i id="loaded"></i></div>
+      <p id="status" role="status">Opening the city</p>
+      <button id="retry" hidden>Try again</button>
+    </div>
+  </section>
+  <section id="title" class="layer">
+    <div id="mast">
+      <div class="place"><svg viewBox="0 0 48 32" aria-hidden="true"><path fill="#ff5739" d="M0 9l21 7 12-15-3 15 15-6 3 3-5-.4-12 11-11 3-5 5 2-9z"/><path fill="#8a271e" d="M6 13l15 6-4 3zm15 13 8-10 2 7z"/><path fill="#ffb393" d="M21 16L33 1l-10 18 6-3-9 10z"/></svg><span lang="zh-Hans">深圳湾</span><i></i>Shenzhen Bay</div>
+      <h1 aria-label="XMAS GLITCH">
+        <svg id="wordmark" viewBox="0 0 549 379" role="img" aria-hidden="true" preserveAspectRatio="xMinYMid meet">
+          <defs>
+            <filter id="patina" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+              <feTurbulence type="fractalNoise" baseFrequency=".41 .58" numOctaves="3" seed="15" result="noise"/>
+              <feColorMatrix in="noise" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  2.32 0 0 0 0.30" result="scratch"/>
+              <feComposite in="SourceGraphic" in2="scratch" operator="in"/>
+            </filter>
+            <g id="letters" font-family="Anton, Impact, sans-serif" font-size="207" letter-spacing="-2.4">
+              <text x="9" y="178" textLength="464" lengthAdjust="spacingAndGlyphs" fill="#fff4dc">XMAS</text>
+              <text x="6" y="364" textLength="527" lengthAdjust="spacingAndGlyphs" fill="url(#verm)">GLITCH</text>
+            </g>
+            <linearGradient id="verm" x1="0" x2=".16" y1="0" y2="1"><stop stop-color="#ff6042"/><stop offset="1" stop-color="#ef311f"/></linearGradient>
+            <clipPath id="slices"><path d="M0 0H549V111H0ZM0 117H549V241H0ZM0 245H549V286H0ZM0 299H549V343H0ZM0 346H549V379H0Z"/></clipPath>
+            <clipPath id="torn"><path d="M0 111H549V117H0ZM0 241H549V245H0ZM0 343H549V346H0Z"/></clipPath>
+            <clipPath id="rip"><path d="M0 286H549V299H0Z"/></clipPath>
+          </defs>
+          <g filter="url(#patina)"><g clip-path="url(#slices)"><use href="#letters"/></g>
+            <g clip-path="url(#torn)"><use href="#letters" x="-8"/></g>
+            <g clip-path="url(#rip)"><use href="#letters" x="14"/></g>
+          </g>
+          <path fill="#ff5438" d="M422 243h124v1H422zM4 290h84v3H4zM511 309h32v2h-32zM0 344h100v1H0z"/>
+          <path fill="#ffecd8" d="M451 111h47v2h-47zM12 116h73v1H12z"/>
+        </svg>
+      </h1>
+      <nav id="mainChoices" aria-label="Main menu">
+        <button id="start" class="primary" data-command="play">Begin story</button>
+        <button id="restart" data-command="restart" hidden>New story</button>
+        <button data-command="how"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 9h.6m3.1 0h.6m3.1 0h.6m3.1 0h.6M6 12h.6m3.1 0h.6m3.1 0h.6m3.1 0h.6M8 15h8"/></svg>How to play</button>
+        <button data-command="settings"><svg viewBox="0 0 24 24"><path d="M3 7h9m5 0h4M3 17h4m5 0h9"/><circle cx="14.5" cy="7" r="2.6"/><circle cx="9.5" cy="17" r="2.6"/></svg>Settings</button>
+      </nav>
+      <div id="saveCard" hidden></div>
+    </div>
+    <div id="upper">
+      <button id="mute" data-command="mute" aria-label="Mute sound"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="waves" d="M15.7 8a6 6 0 010 8m3-11a10 10 0 010 14"/><path class="silent" d="M16 9.5l5 5m0-5l-5 5"/></svg></button>
+      <button id="full" data-command="full" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button>
+    </div>
+    <button id="preview" class="compact" data-command="shift" aria-label="Preview the other reality">Shift reality</button>
+    <time class="timestamp" datetime="12-24T23:59">24 DEC <i></i> 23:59</time>
+  </section>
+  <section id="hud" class="layer" hidden>
+    <div id="objective">
+      <div class="eyebrow" id="location"></div>
+      <div id="task" aria-live="polite"></div>
+      <div id="detail"></div>
+    </div>
+    <div id="phase">
+      <button id="world" class="keyAction" data-command="shift"></button>
+      <div id="meter"></div>
+      <div id="health"></div>
+      <div id="echoTime" hidden><i></i></div>
+    </div>
+    <div id="guide" hidden></div>
+    <div id="other" hidden></div>
+    <div id="danger" hidden></div>
+    <div id="hint"></div>
+    <div id="bottom">
+      <div id="toast" role="status"></div>
+      <button id="prompt" data-command="act" hidden></button>
+    </div>
+    <div id="quick"></div>
+    <div id="touch">
+      <div id="pad"><div id="thumb"></div></div>
+      <div id="actions">
+        <button data-press="sprint" id="sprint">Run</button>
+        <button data-press="slide">Slide</button>
+        <button data-press="jump">Jump</button>
+        <button data-press="shift">Shift</button>
+      </div>
+    </div>
+  </section>
+  <section id="dialogue" class="layer" hidden>
+    <div id="speech" aria-live="polite">
+      <div id="speaker" class="eyebrow"></div>
+      <p id="line"></p>
+      <div id="answers"></div>
+    </div>
+  </section>
+  <section id="overlay" class="layer" hidden>
+    <div id="panel" role="dialog" aria-modal="true" aria-labelledby="panelTitle"></div>
+  </section>
+  <div id="quickSave" role="status"></div>
+  <div id="curtain"></div>
+</main>
+<noscript>Enable JavaScript to play XMAS GLITCH.</noscript>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
