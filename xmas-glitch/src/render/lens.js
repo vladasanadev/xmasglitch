@@ -39,10 +39,16 @@ const atmosphere=fogFilter+`
   float inWorld=1.-smoothstep(frustum.y*.882,frustum.y*.999,z);
   float fog=(1.-exp(-pow(max(0.,z-3.)*.0102,1.43)))*(1.-smoothstep(77.,210.,z)*.63)*inWorld;
   float sun=pow(max(0.,dot(direction,normalize(vec3(-.316,.298,-1.)))),9.);
-  vec3 warm=mix(vec3(.29,.188,.125),vec3(.71,.223,.047),weight);
+  vec3 warm=mix(vec3(.29,.188,.125),vec3(.91,.309,.115),weight);
   vec3 scatter=mix(mist,warm,sun*(.41+.32*weight))*mix(.87,1.24,smoothstep(-.16,.28,direction.y));
   color=mix(color,scatter,fog*.512);
+  // Soot accumulates in layers along sightlines. Leave the near player
+  // and close conversations free of the sunlit dust.
+  float dust=(1.-exp(-.016*max(.0,z-5.)))*inWorld;
+  float bank=1.-smoothstep(.045,.57,abs(direction.y));
+  color=mix(color,scatter*vec3(1.19,.91,.77),dust*weight*(.14+.276*bank));
   vec3 medium=fetchAir(uv,z);
+  medium*=1.-weight*(.235+.51*smoothstep(58.,146.,z));
   color=color*exp(-dot(medium,coeff)*1.416)+medium*.91;
   return color;
  }
@@ -81,9 +87,9 @@ const finalShader=pulseGLSL+contactResolve+`
   c=mix(c,vec3(dot(c,coeff)),.016);
   vec3 shoulder=(c*(2.283*c+.081))/(c*(2.226*c+.674)+.207);
   float grey=dot(shoulder,coeff);
-  vec3 black=mix(vec3(.00133,.00281,.0048),vec3(.0011,.0029,.0042),realm);
+  vec3 black=mix(vec3(.00133,.00281,.0048),vec3(.0037,.0024,.0034),realm);
   float toe=1.-smoothstep(.009,.151,grey);
-  vec3 cut=mix(vec3(.768,1.039,1.027),vec3(.714,1.021,1.081),realm);
+  vec3 cut=mix(vec3(.768,1.039,1.027),vec3(.92,.951,1.048),realm);
   shoulder*=mix(vec3(1.),cut,toe);
   shoulder+=black*(1.-smoothstep(.01,.317,grey));
   shoulder=mix(vec3(dot(shoulder,coeff)),shoulder,1.004-.162*smoothstep(.24,.964,grey));
@@ -186,6 +192,15 @@ const finalShader=pulseGLSL+contactResolve+`
   color+=flash*vec3(.58,.21,.042)*exp(-3.*radius);
   color*=1.-(.367+.076*weight)*smoothstep(.154,.722,length(v-.5));
   color*=1.+reflectionTime*.18;
+  // Cyan fluorescents become sodium vapour in the eclipse. Use the
+  // transition weight rather than the button state for a continuous shift.
+  vec3 sodium=max(color,vec3(0.));
+  float cyan=max(0.,max(sodium.b,sodium.g)-sodium.r);
+  float power=dot(sodium,vec3(.256,.591,.153));
+  vec3 tungsten=sodium*vec3(.98,.825,.757)+vec3(.194,.079,.054)*power;
+  float fluorescent=smoothstep(.0,.58,cyan/(.025+power));
+  tungsten=mix(tungsten,power*vec3(1.89,.829,.359),.944*fluorescent);
+  color=mix(color,tungsten,weight);
   color=filmic(color*exposure);
   color=mix(color,vec3(.66,.014,.008),hurt*smoothstep(.02,.65,length(v-.5)));
   color=mix(color,vec3(.017,.042,.079),death);
@@ -273,7 +288,7 @@ export class Lens{
   u.bloom.value=this.bloom*(w?.147:.149)
   u.exposure.value=this.light*(w?.977:.978)
   const weather=u.weight.value
-  u.mist.value.set(.06-.033*weather,.109-.044*weather,.158-.049*weather)
+  u.mist.value.set(.06+.407*weather,.109+.063*weather,.158-.085*weather)
   u.reflectionTime.value=g.help>0?1:0
   u.death.value=g.rewind>0?.6*Math.sin(g.rewind*Math.PI/.83)**6:0
   u.focus.value=this.focusDepth||Math.hypot(cam.position.x-g.x,cam.position.z-g.z,cam.position.y-g.y-1.3)

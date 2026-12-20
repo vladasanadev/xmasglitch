@@ -76,11 +76,25 @@ export function sky(city){
    // A distant photographic coast behind the volumetric megastructures.
    // Mirror the two ends to keep the 360-degree orbital seam continuous.
    float bearing=atan(d.x,-d.z);
-   float az=asin(sin(bearing-.057))/3.14159265+.5;
+   // Frame the eclipse over the left parapet and clear the Spring Bamboo
+   // when looking back across the water from the ferry.
+   float pan=mix(-.057,-.052+.189*smoothstep(.0,.95,d.z),uRealm);
+   float az=asin(sin(bearing+pan))/3.14159265+.5;
    float py=asin(clamp(d.y,-1.,1.));
-   float height=.265+.849*py;
-   vec3 waterline=texture2D(panorama,vec2(az,clamp(height,.02,.99))).rgb;
-   float upper=smoothstep(.553,.872,py);
+   float height=.265+.849*py+uRealm*mix(-.056,.116,smoothstep(-.35,.93,d.z));
+   // Remap the circular negative in angular space instead of stretching
+   // the sun with the equirectangular skyline.
+   vec2 uv=vec2(az,height);
+   vec2 centre=vec2(.4043,.677);
+   vec2 radial=uv-centre;
+   float local=1.-smoothstep(.069,.246,length(radial*vec2(3.,1.)));
+   uv+=uRealm*local*radial*mix(vec2(.135,.58),vec2(.232,.43),smoothstep(-.5,.68,d.z));
+   vec3 waterline=texture2D(panorama,clamp(uv,.004,.996)).rgb;
+   float dSun=length((uv-centre)*vec2(3.,1.));
+   float occult=(1.-smoothstep(.072,.086,dSun))*uRealm;
+   waterline*=1.-.821*occult;
+   waterline+=uRealm*vec3(2.2,1.09,.24)*exp(-abs(dSun-.089)*337.);
+   float upper=smoothstep(.579,.87,py);
    float drift=.921+.12*cirrus;
    vec3 plate=waterline*mix(1.08,1.23,uRealm)*drift+vec3(.003,.008,.009);
    col=mix(plate,col*mix(vec3(.32,.73,.64),vec3(.69,.57,.54),uRealm),upper);

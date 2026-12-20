@@ -226,14 +226,14 @@ export class View {
    sun.shadow=this.shadowMaps[k]
    city.root.visible=true;this.cities[1-k].root.visible=false
    trackLight(sun,city.sun,aim)
-   sun.color.set(k?0xff741d:0xffd9af);sun.intensity=k?5.38:3.61
-   this.fill.color.set(k?0x81d4fa:0xfed0a8)
+   sun.color.set(k?0xff9946:0xffd9af);sun.intensity=k?7.2:3.61
+   this.fill.color.set(k?0xffbc85:0xfed0a8)
    if(!k&&stage)this.fill.color.lerp(softbox,stage)
    this.fill.intensity=mix(k?2.187:1.773,.757,stage)+this.flash*12.879+(!reduced&&this.phase<.25?3.4*Math.sin(this.phase*12.566):0)
-   this.hemi.color.set(k?0x83c1e5:0xd5e7ff)
-   this.key.color.set(k?0x88cbea:0xc5defe)
+   this.hemi.color.set(k?0xffcb9d:0xd5e7ff)
+   this.key.color.set(k?0xffdec0:0xc5defe)
    this.key.intensity=g.dialogue?.643:mix(.93,.643,stage)
-   this.edge.color.set(k?0xff6821:0xffb178)
+   this.edge.color.set(k?0xff8127:0xffb178)
    if(!k&&stage)this.edge.color.lerp(tungsten,stage)
    this.edge.intensity=mix(k?4.521:3.134,15.671,stage)
    if(g.dialogue?.lines[g.dialogue.n][1].startsWith('Listen to your watch')&&g.dialogue.time<1.842&&!reduced){
@@ -255,7 +255,7 @@ export class View {
     this.edge.intensity=.682
    }
    this.linkCharacters(city.field)
-   scene.fog.color.set(k?0x324450:0x617694)
+   scene.fog.color.set(k?0xe88341:0x617694)
    cast.hero.root.visible=postShift?!!k:!hidden&&(incoming||reduced||!crossedBody(this.origin,cast.hero.root.position,this.phase))
    this.cast.realm(g,k)
    this.crowd.update(g,k,cam,this.lens,menu,this.rig.photo)

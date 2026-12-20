@@ -60,7 +60,7 @@ export class City{
   this.assets=assets
   this.space=space
   scene.add(this.root)
-  this.sun=new T.Vector3(...(w?[-.258,.233,-1]:[.527,.658,-.841])).normalize()
+  this.sun=new T.Vector3(...(w?[-.304,.542,-1]:[.527,.658,-.841])).normalize()
   this.dynamics=[]
   this.suspended=[]
  }

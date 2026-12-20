@@ -310,7 +310,7 @@ function workshopWall(k,f,r,w){
   for(let j=0;j<2;j++){
    const x=i*(1.804+2.13*j)
    k.box(w?grille:spruce,x,4.118,.131,1.936,1.232,.122)
-   k.label(w?signal:gold,j?'~LONDON':'~VIENNA',x,3.678,.229,1.124,.136,0,.019)
+   k.label(w?signal:gold,i>0?(j?'~MACAO':'~HONG KONG'):(j?'~SHENZHEN':'~GUANGZHOU'),x,3.678,.229,1.124,.136,0,.019)
    dial(k,x,4.219,.219,.813,w,true,false)
   }
   if(!w){
@@ -328,7 +328,7 @@ function canopy(k,f,r,w,role,side){
   k.box(frame,x,3.806,.111,role==='cafe'?3.12:2.618,.96,.243)
   k.box(ebony,x,3.803,.267,role==='cafe'?2.862:2.361,.771,.101)
   if(role==='post'){
-   const text=side>0?['~EUROPE','~AIR MAIL','~AMERICAS']:['~RETURNS','~PARCELS','~LETTERS']
+   const text=side>0?['~NANSHAN','~FUTIAN','~LUOHU']:['~RETURNS','~PARCELS','~LETTERS']
    k.label(w?arctic:pearl,text[j],x,3.801,.326,1.872,.249,0,.025)
   }else if(role==='workshop'){
    for(let m=-1;m<=1;m++){
@@ -339,7 +339,8 @@ function canopy(k,f,r,w,role,side){
    }
   }else{
    k.box(shale,x,3.814,.325,2.731,.662,.052)
-   k.label(w?arctic:gold,['~CHOCOLAT','~PATISSERIE','~CAFE NOIR'][j],x,3.811,.369,1.89,.273,0,.028)
+   const menu=side>0?['~MILK TEA','~EGG TARTS','~PINEAPPLE BUN']:['~YUANYANG','~CHAR SIU RICE','~WONTON SOUP']
+   k.label(w?arctic:gold,menu[j],x,3.811,.369,1.89,.273,0,.028)
   }
  }
  const span=role==='cafe'?9.483:8.173

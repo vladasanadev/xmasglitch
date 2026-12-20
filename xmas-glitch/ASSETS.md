@@ -1,6 +1,6 @@
 # XMAS GLITCH · Shenzhen edition
 
-This edition adapts the supplied Christmas 404 project, its rigged characters, adventure, sets and audio. The source register below describes that project. The distant Alps are replaced with the two original XMAS GLITCH bay textures, an illuminated skyline and new district geometry. The hero wears a hand-modelled hood, mirrored mask, copper braid and insulated sleeves. Two new menu illustrations were adapted from the supplied key art using ImageGen. The game uses the original Anton and Manrope files with their licenses in public/type. Lines whose spoken names changed are presented as text.
+This edition adapts the supplied Christmas 404 project, its rigged characters, adventure, sets and audio. The source register below describes that project. The distant Alps are replaced with the two original XMAS GLITCH bay textures, an illuminated skyline and new district geometry. Mei wears a sculpted lacquer mask with gold inlay and a leather storm yoke above her brocade collar. Her hair, knot and three-strand braid are built in 3D, with a spring-driven brass cuff. The two menu paintings come from four ImageGen studies of the new costume based on the original key art and eclipse screenshot. The angular wordmark, Chinese seal, ceramic ferry canopy and enamel shop signs are drawn or modelled in the game. The game uses the original Anton and Manrope files with their licenses in public/type. Lines whose spoken names changed are presented as text.
 
 # Source register
 

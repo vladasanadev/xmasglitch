@@ -82,7 +82,7 @@ function steps(k,r,w){
  k.within(x,2.677,z+.154,Math.PI,()=>{
   k.round(ink,0,0,0,3.174,.54,.169)
   for(const s of two)k.box(w?rust:bronze,0,.221*s,.084,3.121,.019,.013)
-  k.label(w?signal:pearl,w?'PIER  04':'NIGHT  FERRY',0,.003,.095,2.531,.239)
+  k.label(w?signal:pearl,w?'PIER  04':'SHEKOU  FERRY',0,-.115,.095,2.084,.113)
   if(!w)k.box(frost,0,.291,0,3.23,.08,.231)
   k.glow(.364,0,.121,w?hot:warm,2.041,.371)
  })

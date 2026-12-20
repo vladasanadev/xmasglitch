@@ -16,7 +16,7 @@ import {locomotion,riderClip} from './locomotion.js'
 import {clamp,angle,smooth} from '../adventure/math.js'
 import {SLIDE} from '../adventure/motion.js'
 import {shoulders} from './shoulders.js'
-import {neckline,fleece} from './groom.js'
+import {neckline} from './groom.js'
 import {Rime} from './rime.js'
 import {detailedSkin} from '../render/character.js'
 
@@ -117,9 +117,8 @@ export class Cast{
   this.bootMesh=body
   shoulders(body)
   neckline(body,this.hero.body.portrait)
-  this.fleece=fleece(body,this.hero.body.turn)
   this.hardware=hardware(body)
-  this.outfit=outfit(this.hero.body,body,a.city)
+  this.outfit=outfit(this.hero.body,body,a.city,a.surfaces)
   this.rime.anchor(this.hero.body)
   this.wrist=timepiece(this.hero.body)
   this.clock=this.hero.body.getObjectByName('Meridian N° 404')
@@ -177,7 +176,6 @@ export class Cast{
   this.hero.hands(g)
   this.nell.hands(g)
   this.wrist(g)
-  this.fleece(range*framing<4.151,range*framing)
   this.rime.frame(g,dt,range*framing)
   this.outfit(g,dt,reduced,range)
   this.chain(g,menu||!!g.dialogue||!!cam&&cam.position.distanceTo(hero.root.position)<3.097)

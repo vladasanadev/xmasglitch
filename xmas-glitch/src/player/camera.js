@@ -12,7 +12,7 @@ export class Rig{
  }
  reset(){
   this.opening=null
-  this.postView=null;this.yaw=.018;this.pitch=-.072;this.reach=1;this.height=null;this.hold=0;this.run=0
+  this.postView=null;this.eclipseTilt=0;this.yaw=.018;this.pitch=-.072;this.reach=1;this.height=null;this.hold=0;this.run=0
   this.arc=null;this.bank=null;this.zoom=3.72;this.photo=null;this.track=null;this.pair=0;this.side=0
  }
  firstBell(g){this.opening=new FirstBell(g,this)}
@@ -42,7 +42,9 @@ export class Rig{
  follow(cam,g,lens,dt,reduced=false){
   const {space}=g
   const narrow=cam.aspect<1,scope=this.photo
-  const sx=Math.sin(this.yaw),cz=Math.cos(this.yaw),p=this.pitch
+  const liftSky=g.world&&!scope&&!reduced&&!g.boss&&!g.rider?smooth(1-Math.abs(this.pitch+.072)/.28):0
+  this.eclipseTilt=damp(this.eclipseTilt||0,liftSky,5,dt)
+  const sx=Math.sin(this.yaw),cz=Math.cos(this.yaw),p=this.pitch-.151*this.eclipseTilt
   const sprint=g.speed>4.2||g.aboard?1:0
   this.run=damp(this.run,sprint,5,dt)
   const heightTarget=g.y+1.271-(g.crouch?.55:0)

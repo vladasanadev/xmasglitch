@@ -131,9 +131,9 @@ export class Rime{
     `outgoingLight+=diffuseColor.rgb*(.071+.221*pow(1.-max(.0,dot(normalize(vViewPosition),normal)),3.));
      #include <opaque_fragment>`)
   }
-  this.flakes=['Shearling · shoulders','Shearling · roll'].map((name,i)=>{
+  this.flakes=['Storm leather · shoulder mantle','Auburn hairline'].map((name,i)=>{
    const m=root.getObjectByName(name)
-   return deposit(m,false,material,8473+i*59)
+   return deposit(m,i===1,material,8473+i*59)
   })
  }
  frame(g,dt,range){

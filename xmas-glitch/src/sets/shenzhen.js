@@ -43,10 +43,10 @@ function buildSkyline(city){
   if(i%3===0)erect(side*(163+rand()*38),z,8+rand()*11,65+rand()*47)
  }
  for(let x=-135;x<144;x+=16.4){
-  if(Math.abs(x)>22)erect(x,98+rand()*25,6+rand()*6,20+rand()*42)
+  if(Math.abs(x)>(city.w?88:22))erect(x,98+rand()*25,6+rand()*6,20+rand()*42)
  }
  erect(29,-57,7.62,51,1);erect(-38,-86,8,77,2)
- erect(-19,113,9.24,64,1);erect(38,141,10.4,87,2)
+ if(!city.w){erect(-19,113,9.24,64,1);erect(38,141,10.4,87,2)}
  erect(-49,-203,10.5,81,1);erect(39,-271,10.1,88,2)
  const material=new T.ShaderMaterial({
   side:T.DoubleSide,uniforms:{fault:{value:city.w},clock:city.field.uniforms.uTime},
@@ -90,8 +90,9 @@ function buildSkyline(city){
     float fog=clamp(.17+(d-60.)*.0048+.49*exp(-max(.0,world.y)*.049),.08,.93);
     vec3 haze=vec3(.018,.084,.109)*(.78+.22*sin(6.*tex.y+trim));
     if(fault>.5){
-     base=base*.46+line*vec3(.78,.048,.006)*(.48+.46*sin(clock+trim));
-     haze=vec3(.161,.036,.019);
+     base=dot(base,vec3(.22,.59,.19))*vec3(.72,.25,.08)+line*vec3(.98,.33,.058)*(.43+.36*sin(clock+trim));
+     haze=vec3(.323,.106,.041)*(.23+1.23*exp(-max(.0,world.y)*.081));
+     fog*=.641;
     }
     gl_FragColor=vec4(mix(base,haze,fog),1.);
    }`
@@ -208,6 +209,7 @@ function frontage(city){
    k.vent(9.49*side,.262,side===1?7.591:-.65,2.87,.352,.23,w?0x7b5a48:0x538892,41,.47,.231)
   }
  },{shadow:false,range:76})
+ bayDistrict(city,add,sign)
  for(const {map,gain,list} of objects.values()){
   const mat=new T.MeshBasicMaterial({map,color:new T.Color().setScalar(gain),fog:false})
   const mesh=new T.Mesh(mergeGeometries(list),mat)
@@ -216,4 +218,116 @@ function frontage(city){
 }
 export function shenzhen(city){
  buildSkyline(city);frontage(city);cranes(city)
+}
+
+// A stepped, swept tile edge. The timber supports are inside the rail
+// posts so the passage for the player and the ferry passengers stays clear.
+const malachite=light(0x236353,.26),vermilion=light(0xae2010,.74)
+function canopy(k,x,y,z,width,w){
+ const edge=width*.5,tile=w?graphite:malachite
+ const h=t=>y+.39*Math.abs(t)**4
+ k.box(iron,x,y-.072,z,width*.82,.148,.83)
+ k.box(vermilion,x,y-.147,z,width*.88,.127,.87)
+ k.box(gold,x,y-.068,z,width*.896,.021,.9)
+ const rows=38
+ for(let j=0;j<=rows;j++){
+  const u=j/rows*2-1,at=x+edge*u,b=h(u),ridge=y+.475+.203*Math.abs(u)**4
+  for(const s of [-1,1]){
+   const radius=width/rows
+   k.line(tile,at,ridge,z,at,b,z+s*.746,radius*1.19)
+   k.line(w?steel:iron,at,ridge+.045,z,at,b+.045,z+s*.75,.069)
+   k.ball(j%4===0?gold:tile,at,b-.003,z+s*.754,radius*.89,radius*.865,.082)
+   if(j)k.rod(brass,at-width/rows,h(u-2/rows)-.053,z+s*.75,at,b-.053,z+s*.75,.038)
+  }
+  if(j)k.line(tile,at-width/rows,y+.487+.203*Math.abs(u-2/rows)**4,z,at,ridge+.016,z,.167)
+ }
+ for(const s of [-1,1]){
+  const at=x+s*edge
+  k.rod(gold,at,y+.718,z,at+s*.187,y+.973,z,.066,.043)
+  k.line(vermilion,x+s*width*.31,y-.43,z,x+s*width*.41,y-.106,z,.09)
+  for(const d of [-1,1])k.box(brass,x+s*width*.314,y-.197,z+d*.351,.31,.148,.09)
+  lantern(k,x+s*width*.396,y-.164,z-.205,.544,w)
+ }
+}
+function knot(k,x,y,z,scale){
+ const n=24
+ for(const flip of [-1,1]){
+  let p
+  for(let j=0;j<=n;j++){
+   const a=j/n*TAU,u=Math.sin(a)*.278,v=Math.sin(a*2)*.184
+   const q=[x+(flip*u+v)*scale,y+(v-flip*u)*scale,z+.04*Math.cos(a)*scale]
+   if(j)k.line(scarletSilk,...p,...q,.037*scale)
+   p=q
+  }
+ }
+ k.ball(goldLight,x,y,z,.102*scale,.102*scale,.102*scale)
+ for(const i of [-1,1]){
+  k.pole(gold,x+i*.073*scale,y-.422*scale,z,.042*scale,.23*scale,.042*scale)
+  k.pole(vermilion,x+i*.073*scale,y-.69*scale,z,.081*scale,.42*scale,.081*scale)
+ }
+}
+function bayDistrict(city,add,sign){
+ const w=city.w,half=Math.PI*.5,x=4.168
+ // Keep the lettering on the physical face of the pier sign. Both
+ // sides remain readable against the strong backlight from the bay.
+ add(placard(w?'四号码头':'蛇口码头',false,false,true),x,2.776,26.053,1.31,.239,Math.PI,1.27)
+ city.cell(x,26,3.2,2.3,k=>{
+  canopy(k,x,3.187,26.141,5.46,w)
+  for(const s of [-1,1]){
+   k.pole(iron,x+s*1.565,2.867,26.139,.136,.625,.136)
+   k.pole(gold,x+s*1.565,2.952,26.139,.187,.071,.187)
+   k.lamp(x+s*2.04,2.327,25.574,0xff5e21,4.61,4.21)
+  }
+ },{range:51,shadow:false})
+ const rooms=[
+  [-1,-6,'南山钟表行',['校时','修表','配件'],['机械表','台钟','怀表']],
+  [1,-5,'深圳邮政',['南山','福田','罗湖'],['退件','包裹','信件']],
+  [1,11,'鹏城茶餐厅',['丝袜奶茶','酥皮蛋挞','菠萝油'],['鸳鸯','叉烧饭','云吞面']]
+ ]
+ for(const [side,z,title,first,second] of rooms){
+  const center=side*(13.03+(z===11?9.33:8.07)*.5)
+  for(const s of [-1,1]){
+   const yaw=s===1?Math.PI:0
+   const titles=s===1?first:second
+   for(let j=0;j<3;j++){
+    const txt=titles[j]
+    const px=center-s*(j-1)*(z===11?3.056:2.531)
+    // Enamel nameplates above the English sorting trays or menu.
+    add(placard(txt,side<0,false,true),px,4.513,z+4.966*s,txt.length*.345,.325,yaw,1.72)
+   }
+  }
+  add(placard(title,false,false,true),side*11.038,4.94,z,title.length*.645,.596,-side*half,1.54)
+  city.cell(side*16,z,8,6,k=>{
+   k.within(side*11.24,4.94,z,-side*half,()=>{
+    k.box(graphite,0,0,0,4.256,.735,.375)
+    for(const i of [-1,1]){
+     k.box(brass,0,i*.327,.203,4.22,.032,.052)
+     k.box(gold,i*2.063,0,.205,.043,.64,.038)
+     k.line(iron,i*1.637,.241,-.83,i*1.637,.241,.057,.112)
+     knot(k,i*1.906,-.828,.184,.781)
+    }
+   })
+   for(const i of [-1,1]){
+    k.box(iron,center,4.513,z+i*5.185,8.041,.413,.356)
+    k.box(brass,center,4.698,z+i*4.999,8.067,.025,.035)
+    k.box(brass,center,4.327,z+i*4.999,8.067,.025,.035)
+    lantern(k,side*14.64,4.816,z+2.928*i,.538,w)
+    lantern(k,side*21.691,4.84,z+2.957*i,.62,w)
+    knot(k,side*23.637,3.279,z+2.284*i,.819)
+   }
+  },{shadow:false,range:32})
+ }
+ // The gateway on the inland side carries apartment addresses and
+ // scarlet good-luck knots instead of a generic billboard.
+ city.cell(0,-22.3,5,3,k=>{
+  for(const s of [-1,1]){
+   const x=4.316*s
+   k.box(tar,x,4.18,-22.377,.65,3.112,.23)
+   k.box(gold,x,5.734,-22.369,.711,.088,.303)
+   k.box(gold,x,2.623,-22.369,.711,.088,.303)
+   k.line(brass,x,5.701,-22.493,x,5.701,-23.987,.068)
+   knot(k,x,2.207,-22.341,.906)
+   sign(w?s===1?'归途无期':'旧梦难寻':s===1?'四季平安':'万家灯火',x,4.18,-22.24,.635,0)
+  }
+ },{shadow:false,range:54})
 }

@@ -142,7 +142,7 @@ const integrate='#define AIR_BOUNDARY 1\n'+volumeGLSL+rotorMask+`
     heat=exp(-dot(nearSteam,nearSteam)/(1.1+.68*max(.0,h)))*exp(-.927*abs(h-.17))*roll;
    }
    float weight=stepLen*exp(-optical);
-   vec3 skyGlow=mix(vec3(.081,.155,.208),vec3(.036,.128,.214),blend);
+   vec3 skyGlow=mix(vec3(.081,.155,.208),vec3(.284,.117,.052),blend);
    vec3 local=sampleLight.rgb*vec3(.171,.155,.124);
    vec3 bounce=local*.41+skyGlow*.31;
    vec3 silver=skyGlow*(.023*haze+.051*ground)+bounce*(.014*haze+.093*ground);

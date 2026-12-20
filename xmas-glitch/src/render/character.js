@@ -92,6 +92,10 @@ export function detailedSkin(node,surfaces,water){
       epidermis*=1.-.127*smoothstep(1.386,1.459,p.y)*shoulder;
       // A knitted neck guard and dark cuffs continue below the insulated shells.
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.014,.011,.012)*(.82+fibre*.36),skinZone);
+      float upperWear=smoothstep(.968,1.081,p.y)*(1.-hair);
+      vec3 dyed=vec3(.024,.016,.014)+vec3(.215,.173,.146)*dot(diffuseColor.rgb,vec3(.25,.55,.2));
+      dyed*=.8+.34*print+.062*fibre;
+      diffuseColor.rgb=mix(diffuseColor.rgb,dyed,upperWear);
       skinZone=0.;
       ${hideDetail}`)
     .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>

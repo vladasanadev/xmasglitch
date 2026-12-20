@@ -229,9 +229,9 @@ export class LightField{
   u.uOrigin.value.set(0,0)
   u.uEye.value.copy(camera.position)
   u.uSun.value.copy(sun)
-  u.uAmbient.value.set(...(w?[.054,.112,.148]:[.073,.145,.197]))
-  u.uBounce.value.set(...(w?[.014,.022,.027]:[.032,.029,.031]))
-  u.uKeyColor.value.set(...(w?[1.517,.398,.097]:[.206,.36,.492]))
+  u.uAmbient.value.set(...(w?[.241,.118,.092]:[.073,.145,.197]))
+  u.uBounce.value.set(...(w?[.084,.031,.019]:[.032,.029,.031]))
+  u.uKeyColor.value.set(...(w?[2.314,.838,.25]:[.206,.36,.492]))
   u.uPlayer.value.set(g.x,g.y,g.z,1-phase)
   u.uTime.value=g.age
   local.length=0
