@@ -1,6 +1,7 @@
 // Publish from the same files the dev server uses. The hosted edition
 // streams its assets. The optional standalone edition carries them as
 // base64 and creates local blob URLs only when the scene requests them.
+import {deferCity,hintCity} from './src/startup.js'
 import {gzipSync} from 'node:zlib'
 import {build} from 'vite'
 import {createHash} from 'node:crypto'
@@ -37,7 +38,9 @@ const webSheet=sheet.replace(cssFiles,(_,dir,file)=>{
  const path=dir+'/'+file
  return 'url(../'+name+'/public/'+path+(posters[path]?'?v='+posters[path]:'')+')'
 })
+const preload='<script>('+hintCity.toString()+')(document,navigator.connection,'+deferCity.toString()+')</script>'
 const web=document.replace('<html lang="en">','<html lang="en" data-files="'+target+'">')
+ .replace('</head>',()=>preload+'\n</head>')
  .replace(tagAssets,(_,attr,asset)=>attr+'="'+target+asset+(posters[asset]?'?v='+posters[asset]:'')+'"')
  .replace('./'+styles.fileName,'./dist/shenzhen.css?v='+version(webSheet))
  .replace('./'+script.fileName,'./dist/shenzhen.js?v='+version(script.code))

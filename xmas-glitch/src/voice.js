@@ -65,9 +65,14 @@ export function advanceConversation(g,auto,bus){
  const [name,line]=d.lines[d.n]
  if(!roles.includes(name)&&(last||!d.lines.some(([speaker])=>roles.includes(speaker))))return
  const audible=bus&&!bus.mix.muted&&bus.mix.voices>0&&(!bus.c||bus.c.state==='running')
+ const hold=last ? .32 : .115
+ const reading=Math.max(1.05,line.length/22+.25)+(last ? .32 : 0)
  if(d.voiceEnd!=null&&audible){
-  if((d.spokenAt??0)<d.voiceEnd+(last ? .32 : .115))return
- }else if(d.time<Math.max(1.05,line.length/22+.25)+(last ? .32 : 0))return
+  // Some audio devices stay "running" with a frozen clock. The game
+  // clock advances only in play, so real pauses never eat this timeout.
+  const deadline=Math.max(reading,(d.voiceStart||0)+d.voiceEnd+hold+.45)
+  if((d.spokenAt??0)<d.voiceEnd+hold&&d.time<deadline)return
+ }else if(d.time<reading)return
  g.next()
 }
 
@@ -197,7 +202,7 @@ export class DialogueBus{
   cached.then(clip=>{
    if(t!==this.active)return
    if(!clip||d.time>.72){d.jaw=null;d.round=null;this.stop();return}
-   t.clip=clip;d.voiceEnd=clip.buffer.duration
+   t.clip=clip;d.voiceStart=d.time;d.voiceEnd=clip.buffer.duration
    this.resume()
   })
  }

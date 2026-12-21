@@ -1,4 +1,5 @@
 import './ui/cover.js'
+import {deferCity} from './startup.js'
 import {Adventure,slot} from './adventure/game.js'
 import {STEP,RECORD} from './adventure/lastpost.js'
 import {voiceId,advanceConversation} from './voice.js'
@@ -57,8 +58,7 @@ class XmasGlitch{
   this.apply()
   // Give the cover the first paint, then use time spent in the menu to
   // stream the city. Data Saver and slow mobile connections stay opt-in.
-  const connection=navigator.connection
-  const defer=!globalThis.xmasArchive&&(connection?.saveData||['slow-2g','2g','3g'].includes(connection?.effectiveType))
+  const defer=!globalThis.xmasArchive&&deferCity(navigator.connection)
   if(defer&&!this.pending&&!(import.meta.env.DEV&&location.search.includes('review'))){
    await new Promise(resolve=>this.startCity=resolve)
    this.startCity=null

@@ -8,8 +8,21 @@
 <meta name="description" content="One minute to midnight. Two versions of Shenzhen. Cross between them to find your sister on the last train. A 3D Christmas mystery.">
 <link rel="icon" href="./xmas-glitch/public/mark.svg">
 <link rel="preload" as="image" href="./xmas-glitch/public/shenzhen/cover.webp?v=7ce2d94ff284">
-  <script type="module" crossorigin src="./dist/shenzhen.js?v=4c5a08dfa329"></script>
+  <script type="module" crossorigin src="./dist/shenzhen.js?v=6f8023b63e3a"></script>
   <link rel="stylesheet" crossorigin href="./dist/shenzhen.css?v=0f5e8a80d680">
+<script>(function hintCity(document,connection,defer){
+ if(defer(connection))return
+ const base=document.documentElement.dataset.files
+ for(const path of ['./dist/vesper.vol','./dist/hunter.vol','./dist/echo.vol',
+  base+'objects/market.vol',base+'light/winter.vol',base+'light/fault.vol']){
+  const hint=document.createElement('link')
+  hint.rel='preload';hint.as='fetch';hint.crossOrigin='anonymous'
+  hint.fetchPriority='low';hint.href=path
+  document.head.append(hint)
+ }
+})(document,navigator.connection,function deferCity(connection){
+ return !!connection?.saveData||['slow-2g','2g'].includes(connection?.effectiveType)
+})</script>
 </head>
 <body data-screen="loading" data-world="0">
 <canvas id="game" aria-label="XMAS GLITCH. A 3D mystery in two realities."></canvas>

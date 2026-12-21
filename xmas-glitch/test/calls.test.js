@@ -68,7 +68,7 @@ test('spoken lines finish, hand off quickly and respect pause',()=>{
  const g=new Adventure(),bus={mix:{paused:false,muted:false,voices:1}}
  g.scene({id:'phone'},[['Yun','A long enough line to have a reading time.'],['Mei','Hello']])
  const d=g.dialogue
- d.voiceEnd=2;d.time=7;d.spokenAt=1.97
+ d.voiceEnd=2;d.time=1.99;d.spokenAt=1.97
  advanceConversation(g,true,bus);assert.equal(d.n,0)
  d.spokenAt=2.13;bus.mix.paused=true
  advanceConversation(g,true,bus);assert.equal(d.n,0)
@@ -93,4 +93,13 @@ test('an unavailable audio clock falls back to caption timing',()=>{
  Object.assign(g.dialogue,{time:2,voiceEnd:1,spokenAt:0})
  advanceConversation(g,true,{mix:{muted:false,voices:1},c:{state:'suspended'}})
  assert.equal(g.dialogue.n,1)
+})
+test('a running device with a frozen audio clock cannot hold the next line hostage',()=>{
+ const g=new Adventure(),bus={mix:{voices:1},c:{state:'running'}}
+ g.scene({id:'phone'},[['Yun','I kept calling. Some years you almost picked up.'],['Mei','Where are you?']])
+ const d=g.dialogue
+ Object.assign(d,{voiceStart:.27,voiceEnd:3.29,spokenAt:.005,time:3.6})
+ advanceConversation(g,true,bus);assert.equal(d.n,0)
+ d.time=4.15;advanceConversation(g,true,bus)
+ assert.equal(d.n,1);assert.equal(d.voiceEnd,null)
 })
