@@ -15,7 +15,7 @@ const options=[
  ['music','Music',0,1,.05],
  ['fx','Sound effects',0,1,.05],
  ['voices','Dialogue',0,1,.05],
- ['autoplay','Advance spoken lines automatically'],
+ ['autoplay','Advance conversations automatically'],
  ['sensitivity','Look speed',.28,2.5,.02],
  ['invert','Invert vertical look'],
  ['reduced','Reduce motion and flashes'],

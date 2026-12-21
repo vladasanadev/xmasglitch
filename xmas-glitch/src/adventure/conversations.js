@@ -64,17 +64,23 @@ export function interact(g,o){
   return
  }
  switch(o.id){
- case 'phone':
-  if(g.ending)return note('The kiosk','For once there’s a dial tone.')
+ case 'phone':{
   if(!g.world){g.dialStarted=g.age;g.emit('dial')}
-  if(f.call)return scene(caption(N,'The bench, Mei. Press the crown of your watch. I’m here.'))
-  return scene([
-   ['Telephone','Three short rings. One long. Your sister Yun’s secret knock. The last time you heard it was the night she vanished on the train.'],
+  // Replays use a fresh scene and never award a second fragment or move a save.
+  const firstCall=()=>scene([
+   ['Telephone','Three short rings. One long. Yun’s secret knock, twelve years after she vanished.'],
    [V,'Yun? Is that you?'],
    [N,'I kept calling. Some years you almost picked up.'],
    [V,'Where are you?'],
    [N,'Our bench, under the big tree. Press the crown on Dad’s watch. Look again.']
-  ],flag('call'))
+  ],f.call||g.ending?null:flag('call'))
+  if(!f.call||g.ending)return firstCall()
+  const directions=f.spring&&f.stamp?'Take the north stair. Don’t wait for me. I’m already on that train.':
+   'Try the clocks west of here and the post office across the square. They’re two halves of the same lock.'
+  return scene(f.nell?[[V,'And if I get lost?'],[N,directions]]:
+   [[V,'Where are you?'],[N,'Our bench, under the big tree. Press the crown on Dad’s watch. Look again.']],
+   null,[choice('Hang up',()=>{}),choice('Replay first call',firstCall)])
+ }
  case 'bench':
   return note('A place for two',f.call?'There are fresh tracks in the snow. None lead away. Try the watch.':'Someone has swept the snow off one end.')
  case 'tree':

@@ -112,7 +112,7 @@ export class Adventure {
    this.emit('continue')
    return true
   }
-  d.n++;d.time=0;d.spokenAt=null
+  d.n++;d.time=0;d.spokenAt=d.voiceEnd=null
   if(d.anchor?.id==='gate'&&d.n===2){this.unlock=this.age;this.emit('release')}
   this.emit('say',d.lines[d.n])
   return true

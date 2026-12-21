@@ -236,7 +236,8 @@ export class Interface{
   }else if(near)markup('prompt',this.key('F')+near.label)
   else if(change)markup('prompt',this.key('E')+'Switch to Glitch')
   let tip=''
-  if(!near&&!g.inScene&&!g.rewind&&g.z<26.3){
+  if(near?.id==='phone'&&change)tip=this.key('E')+'Switch to Glitch'
+  else if(!near&&!g.inScene&&!g.rewind&&g.z<26.3){
    if(!g.flags.call&&g.elapsed<25)tip=controls.device==='pad'?'Left stick to move · Right stick to look':keys('W A S D')+' Move &nbsp; · &nbsp; Drag to look'
    else if(bird&&!bird.arrived)tip=bird.shift?this.key('E')+'Shift reality':bird.crouch?this.key('C')+'Slide under the beam':'Follow the brass wren'
    else if(g.flags.call&&!g.flags.nell&&g.world)tip=controls.device==='touch'?'Follow the light to the bench':this.key('Q')+'Locate Yun'

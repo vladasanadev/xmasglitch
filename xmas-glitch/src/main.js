@@ -1,7 +1,7 @@
 import './ui/cover.js'
 import {Adventure,slot} from './adventure/game.js'
 import {STEP,RECORD} from './adventure/lastpost.js'
-import {voiceId} from './voice.js'
+import {voiceId,advanceConversation} from './voice.js'
 import {endings} from './adventure/story.js'
 import {syncTrain,RIDE} from './adventure/plan.js'
 import {clamp} from './adventure/math.js'
@@ -55,17 +55,19 @@ class XmasGlitch{
   this.prev=performance.now()
   requestAnimationFrame(this.tick)
   this.apply()
-  // Title, preview, controls and preferences need no city downloads.
-  // The review harness also exercises automatic cold-start loading.
-  if(!this.pending&&!(import.meta.env.DEV&&location.search.includes('review'))){
+  // Give the cover the first paint, then use time spent in the menu to
+  // stream the city. Data Saver and slow mobile connections stay opt-in.
+  const connection=navigator.connection
+  const defer=!globalThis.xmasArchive&&(connection?.saveData||['slow-2g','2g','3g'].includes(connection?.effectiveType))
+  if(defer&&!this.pending&&!(import.meta.env.DEV&&location.search.includes('review'))){
    await new Promise(resolve=>this.startCity=resolve)
    this.startCity=null
   }
   await frame()
+  if(!this.pending)await frame()
   const progress=n=>this.ui.loading(.095+n,n<.635?'Preparing Shenzhen':n<.79?'Lighting the square':'Tuning both realities')
   progress(0)
   await this.view.load(progress)
-  await frame()
   await this.view.prime(new Adventure({space:this.g.space}),progress)
   this.view.lastWorld=this.g.world
   this.ui.loading(1,'One minute to midnight')
@@ -306,7 +308,8 @@ class XmasGlitch{
     this.soundWarning=true
     this.ui.message(this.audio.failed?'Audio unavailable. Captions are active.':'Some sounds could not load. Captions are active.',3500)
    }
-   this.audio.dialogue?.frame(g,this.prefs.autoplay)
+   this.audio.dialogue?.frame(g)
+   advanceConversation(g,this.prefs.autoplay,this.audio.dialogue)
    this.audio.cylinder?.follow(g)
    this.drain()
    if(!g.flags.call&&!g.dialogue&&!g.rider&&!this.audio.dialogue?.active&&g.elapsed>this.lastRing+4.62){

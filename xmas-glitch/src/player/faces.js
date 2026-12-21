@@ -24,12 +24,14 @@ async function data(path){
 }
 const f32=(raw,n=1)=>new T.BufferAttribute(Float32Array.from(raw,x=>x/n),3)
 export async function loadHeads(read=data,loader=new T.TextureLoader()){
- const raw=await read('cast')
+ const base=read('cast')
+ const portraits=Promise.all(roles.map(name=>Promise.all([read(name),loader.loadAsync(media('cast/'+name+'.webp'))])))
+ const [raw,heads]=await Promise.all([base,portraits])
  const [n,m]=new Uint32Array(raw,0,2)
  const uv=new T.BufferAttribute(new Uint16Array(raw,8,n*2),2,true)
  const index=new T.BufferAttribute(new Uint16Array(raw,8+n*4,m),1)
  return Promise.all(roles.map(async(name,i)=>{
-  const [file,map]=await Promise.all([read(name),loader.loadAsync(media('cast/'+name+'.webp'))])
+  const [file,map]=heads[i]
   const mark=Array.from({length:4},(_,i)=>new T.Vector3().fromArray(new Float32Array(file,12*i,3)))
   const surface=new T.BufferGeometry()
   const pos=f32(new Int16Array(file,48,3*n),142000)

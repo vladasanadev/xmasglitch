@@ -84,7 +84,6 @@ export function target(g,key){
 export function possible(g,k){
  const f=g.flags
  if(passive.has(k))return false
- if(k==='phone')return !f.call||!!g.ending
  if(k==='nell')return !!f.call&&!g.ending
  if(k==='after')return !!g.ending
  if(k==='gate')return !f.gate
@@ -115,7 +114,7 @@ export function nearest(g){
    else if(!g.ending)o={...o,label:active?'Repeat the signal':'Ring three times'}
   }
   if(['court','yard','river'].includes(k)&&g.flags[k])o={...o,label:'Read the letter again'}
-  if(k==='phone'&&g.flags.call)o={...o,label:'Listen again'}
+  if(k==='phone'&&g.flags.call)o={...o,label:g.ending?'Replay Yun’s call':'Call Yun'}
   if(k==='after')o={...o,label:'Talk to Yun'}
   if(k==='reader'&&g.flags.ticket)o={...o,label:'Read the passenger list'}
   best=d;item=o

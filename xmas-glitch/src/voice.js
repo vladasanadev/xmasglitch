@@ -1,5 +1,5 @@
 import {media} from './media.js'
-// Optional speech is streamed one conversation ahead. Captions, controls and
+// Optional speech is streamed a few lines ahead. Captions, controls and
 // story progression never wait for a download or depend on an audio device.
 const roles=['Mei','Yun','Rook','Esme','Conductor','Dad’s recording']
 export function voiceId([role,line]){
@@ -8,6 +8,67 @@ export function voiceId([role,line]){
  if(actor<0||/\b(Mei|Yun|Shenzhen)\b/.test(line))return null
  const id=[...line].reduce((n,c)=>Math.imul(n^c.codePointAt(0),16777619),2166136261)>>>0
  return actor+'-'+id.toString(36)
+}
+
+// Keep consonants and the pitch of the recording intact. Only shorten quiet
+// runs between phrases. Leave room for a breath, crossfade inside the silence,
+// and measure facial cues on the edited take, once per cached clip.
+export function tightenSpeech(ctx,buffer){
+ const channels=Array.from({length:buffer.numberOfChannels},(_,i)=>buffer.getChannelData(i))
+ const rate=buffer.sampleRate,block=Math.round(rate*.01),n=buffer.length
+ const cuts=[]
+ let quiet=0
+ for(let i=0;i<n;i+=block){
+  let live=false
+  for(const pcm of channels){
+   for(let j=i;j<Math.min(n,i+block);j++){
+    if(Math.abs(pcm[j])>.0045){live=true;break}
+   }
+   if(live)break
+  }
+  if(!live)continue
+  if(quiet===0&&i>block*5)cuts.push([0,i-block*4])
+  else if(i-quiet>block*25)cuts.push([quiet+block*10,i-block*9])
+  quiet=Math.min(n,i+block)
+ }
+ if(!quiet)return buffer
+ if(n-quiet>block*7)cuts.push([quiet+block*6,n])
+ if(!cuts.length)return buffer
+ const length=n-cuts.reduce((sum,[a,b])=>sum+b-a,0)
+ const result=ctx.createBuffer(channels.length,length,rate)
+ channels.forEach((pcm,ch)=>{
+  const out=result.getChannelData(ch)
+  let read=0,write=0
+  for(const [a,b]of cuts){
+   out.set(pcm.subarray(read,a),write)
+   write+=a-read;read=b
+   if(a&&b<n){
+    const fade=Math.round(rate*.004)
+    for(let j=0;j<fade;j++){
+     const mix=(j+1)/fade,at=write-fade+j
+     out[at]+=(pcm[b-fade+j]-out[at])*mix
+    }
+   }
+  }
+  out.set(pcm.subarray(read),write)
+ })
+ return result
+}
+
+// A missing clip, muted audio or a renamed character must never stall a
+// conversation. Hold choices, inspected notes and the interactive snow globe.
+export function advanceConversation(g,auto,bus){
+ const d=g.dialogue
+ if(!auto||!d||d.globe||bus?.mix.paused)return
+ const last=d.n===d.lines.length-1
+ if(last&&d.choices)return
+ const [name,line]=d.lines[d.n]
+ if(!roles.includes(name)&&(last||!d.lines.some(([speaker])=>roles.includes(speaker))))return
+ const audible=bus&&!bus.mix.muted&&bus.mix.voices>0&&(!bus.c||bus.c.state==='running')
+ if(d.voiceEnd!=null&&audible){
+  if((d.spokenAt??0)<d.voiceEnd+(last ? .32 : .115))return
+ }else if(d.time<Math.max(1.05,line.length/22+.25)+(last ? .32 : 0))return
+ g.next()
 }
 
 // Articulation follows the recorded vocal envelope. A bank of overlapping
@@ -93,6 +154,7 @@ export class DialogueBus{
   const clip=fetch(media('sound/voice/'+key+'.mp3'))
    .then(res=>{if(!res.ok)throw Error();return res.arrayBuffer()})
    .then(bytes=>this.c.decodeAudioData(bytes))
+   .then(buffer=>tightenSpeech(this.c,buffer))
    .then(buffer=>({buffer,motion:analyseSpeech(buffer)}))
    .catch(()=>{this.store.delete(key);return null})
   this.store.set(key,clip)
@@ -125,6 +187,7 @@ export class DialogueBus{
    const key=voiceId(l)
    if(key)this.get(key)
   }
+  d.jaw=d.round=d.spread=d.consonant=null
   if(!current)return
   const id=d.anchor?.id
   const radio=id==='phone'&&d.lines[d.n][0]==='Yun'
@@ -133,8 +196,8 @@ export class DialogueBus{
   d.jaw=0;d.round=0;d.spread=0;d.consonant=0;d.spokenAt=null
   cached.then(clip=>{
    if(t!==this.active)return
-   if(!clip||d.time>2.55){d.jaw=null;d.round=null;this.stop();return}
-   t.clip=clip
+   if(!clip||d.time>.72){d.jaw=null;d.round=null;this.stop();return}
+   t.clip=clip;d.voiceEnd=clip.buffer.duration
    this.resume()
   })
  }
@@ -156,7 +219,7 @@ export class DialogueBus{
   source.start(t.start,t.offset)
   this.mix.levels()
  }
- frame(g,auto){
+ frame(g){
   const t=this.active
   if(!t)return
   const d=t.d.broadcast!=null&&!g.dialogue?t.d:g.dialogue
@@ -171,11 +234,8 @@ export class DialogueBus{
   d.round=sample(motion.round,index+.984)
   d.spread=sample(motion.spread,index+.126)
   d.consonant=sample(motion.consonant,index)
-  if(life<t.clip.buffer.duration+.52||this.mix.paused)return
-  const next=auto&&!this.mix.muted&&this.mix.voices>0&&t.n+1<d.lines.length
-  if(next&&d.time<Math.min(8.4,d.lines[t.n][1].length/19+.67))return
-  this.stop()
-  if(next)g.next()
+  // Keep the measured end on the line even after releasing the audio node.
+  if(life>=t.clip.buffer.duration+.34&&!this.mix.paused)this.stop()
  }
  levels(){
   const t=this.active

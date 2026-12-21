@@ -9,7 +9,7 @@ import {reflectionUniforms,specularGLSL} from './reflections.js'
 import {clamp} from '../adventure/math.js'
 
 // Each texture layer has its own mip chain. There is no atlas edge to sample at grazing angles.
-async function layers(name,srgb,full,uv,prepare){
+async function layers(name,srgb,full,uv,prepare,t){
  const urls=uv?pages.map((_,i)=>'objects/'+name+(i?'-'+(i+1):'')+'.webp'):['','-patina'].map(s=>'surfaces/'+name+s+(full?'-1k':'')+'.webp')
  const profile=name==='normal'&&!uv?fetch(media('surfaces/road-'+(full?1024:512)+'.vol')).then(async file=>{
   if(!file.ok)throw Error('Unable to read the street relief')
@@ -57,7 +57,7 @@ async function layers(name,srgb,full,uv,prepare){
     for(const layer of [0,1,7])for(let i=0,o=layer*d*d*4+3;i<d*d;i++,o+=4)data[o]=142
    }
   }
-  const t=new T.DataArrayTexture(data,d,d,count)
+  t.image={data,width:d,height:d,depth:count}
   t.name='Surface array / '+name
   t.wrapS=t.wrapT=T.RepeatWrapping
   if(srgb)t.colorSpace=T.SRGBColorSpace
@@ -67,23 +67,32 @@ async function layers(name,srgb,full,uv,prepare){
   return t
  })
 }
-export async function radiance(name){
+export async function radiance(name,texture=new T.Data3DTexture()){
  let data
  try{
   const response=await fetch(media('light/'+name+'.vol'))
   if(!response.ok)throw Error('Field unavailable')
   const stream=response.body.pipeThrough(new DecompressionStream('gzip'))
-  const bytes=await unpackLight(new Uint8Array(await new Response(stream).arrayBuffer()),atlasSize,breathe)
-  data=new T.Data3DTexture(bytes,...atlasSize)
+  data=await unpackLight(new Uint8Array(await new Response(stream).arrayBuffer()),atlasSize,breathe)
  }catch{
-  data=new T.Data3DTexture(new Uint8Array([0,0,0,208]),1,1,1)
+  data=new Uint8Array([0,0,0,208])
  }
- data.name=name+' • indirect light'
- data.minFilter=data.magFilter=T.LinearFilter;data.generateMipmaps=false
- data.unpackAlignment=1;data.needsUpdate=true
- return data
+ const [width,height,depth]=data.length===4?[1,1,1]:atlasSize
+ texture.image={data,width,height,depth}
+ texture.name=name+' • indirect light'
+ texture.minFilter=texture.magFilter=T.LinearFilter;texture.generateMipmaps=false
+ texture.unpackAlignment=1;texture.needsUpdate=true
+ return texture
 }
-export async function loadSurfaces(compact,upload){
+// Allocate sampler identities before downloading. City geometry and costumes
+// can be built while the large sheets are decoded. Nothing is drawn until
+// every original layer, height channel and mip chain has reached the GPU.
+export function streamSurfaces(compact,upload){
+ const full=!compact&&(!navigator.deviceMemory||navigator.deviceMemory>=4)
+ const d=full?1024:512
+ const albedo=new T.DataArrayTexture(null,d,d),normal=new T.DataArrayTexture(null,d,d)
+ const props=new T.DataArrayTexture(),finish=new T.DataArrayTexture()
+ const fields=[0,1].map(()=>new T.Data3DTexture(null,...atlasSize))
  let tail=Promise.resolve()
  function prepare(make){
   const next=tail.then(async()=>{
@@ -95,17 +104,12 @@ export async function loadSurfaces(compact,upload){
   tail=next.then(()=>{},()=>{})
   return next
  }
- const field=async name=>{
-  const texture=await radiance(name)
-  upload(texture)
-  return texture
- }
- const full=!compact&&(!navigator.deviceMemory||navigator.deviceMemory>=4)
- const [albedo,normal,winter,fault,props,finish]=await Promise.all([
-  layers('color',true,full,false,prepare),layers('normal',false,full,false,prepare),field('winter'),field('fault'),
-  layers('lacquer',true,full,true,prepare),layers('finish',false,full,true,prepare)
+ const ready=Promise.all([
+  layers('color',true,full,false,prepare,albedo),layers('normal',false,full,false,prepare,normal),
+  radiance('winter',fields[0]).then(upload),radiance('fault',fields[1]).then(upload),
+  layers('lacquer',true,full,true,prepare,props),layers('finish',false,full,true,prepare,finish)
  ])
- return {albedo,normal,props,finish,fields:[winter,fault]}
+ return {textures:{albedo,normal,props,finish,fields},ready}
 }
 
 const count=12

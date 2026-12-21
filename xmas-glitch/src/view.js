@@ -7,7 +7,7 @@ import {pullFocus,focusEyes} from './player/coverage.js'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {clamp,mix} from './adventure/math.js'
 import {loadForms} from './world/forms.js'
-import {loadSurfaces} from './render/surfaces.js'
+import {streamSurfaces} from './render/surfaces.js'
 import {DRY,Mirror} from './render/mirror.js'
 import {Reflections} from './render/reflections.js'
 import {Splinters,crossedBody} from './render/pulse.js'
@@ -94,9 +94,17 @@ export class View {
    this.renderer.initTexture(map)
    map.image.data=null
   }
+  const {textures,ready}=streamSurfaces(this.compact,upload)
+  assets.surfaces=textures
+  // Start the cast, skyline and town concurrently with the surface stream.
+  // Join both at the first draw. Promise.all observes failures immediately.
+  await Promise.all([ready,this.build(assets,loader,skyline,report)])
+  for(const city of this.cities)city.field.uniforms.uBaked.value=textures.fields[city.w].image.width>1?1:0
+ }
+ async build(assets,loader,skyline,report){
   let done=0
-  await Promise.all(['vesper','hunter','echo','resident','visage','faces','surfaces'].map(async id=>{
-   if(id==='surfaces')[assets.surfaces]=await Promise.all([loadSurfaces(this.compact,upload),skyline,loadForms()])
+  await Promise.all(['vesper','hunter','echo','resident','visage','faces','town'].map(async id=>{
+   if(id==='town')await Promise.all([skyline,loadForms()])
    else if(id==='faces')[assets.faces,assets.fingers]=await Promise.all([loadHeads(),loadGloves()])
    else if(id==='visage'){
     assets.fit=new Uint8Array(await fetch(media('cast/fit.bin')).then(r=>r.arrayBuffer()))
@@ -144,7 +152,7 @@ export class View {
    c.river.mirror.resize(this.renderer.domElement.width,this.resolution)
    c.reflections=new Reflections(this.lens.hdr,this.compact)
    this.cities.push(c)
-   report(.68+.112*w);await new Promise(requestAnimationFrame)
+   report(.68+.112*w);await breathe()
   }
   this.lens.fringe.attach(s)
   this.loft=new Loft(this.cities)
@@ -155,14 +163,15 @@ export class View {
   // Material compilation alone misses the mirror, fog, depth/velocity
   // targets, wet footprints and the first two-world composite. Exercise
   // them on a disposable state before relinquishing the loading screen.
-  const step=async(progress,menu=false)=>{
+  const step=async progress=>{
    report(progress)
    await breathe()
-   this.draw(g,.016,menu,false)
+   this.draw(g,.016,false,false)
    await new Promise(requestAnimationFrame)
   }
   this.lastWorld=0;this.phase=1
-  await step(.813,true)
+  // The flat title never renders the old 3D menu. Warm the opening
+  // camera and real play passes only.
   g.advance(1/60,{})
   this.cue('land',g)
   g.age+=.06
@@ -187,7 +196,7 @@ export class View {
   await step(.872)
   g.world=0;this.lastWorld=0;this.phase=1
   rig.reset()
-  await step(.89)
+  report(.89)
   this.lens.shutter.previous=-1
   for(const mirror of this.mirrors)mirror.ready=false
   this.lightFrame=0;this.fromSeat=false
